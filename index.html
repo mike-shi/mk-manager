@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href="./favicon.ico" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vite App</title>
   <script>
-    window.CESIUM_BASE_URL = '/cesium/'
+    // 按当前页面所在目录解析 Cesium 静态资源，兼容根路径与子路径部署
+    window.CESIUM_BASE_URL = new URL('cesium/', document.baseURI).href
   </script>
 </head>
 <body>

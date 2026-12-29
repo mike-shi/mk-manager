@@ -65,6 +65,8 @@ function cesiumAssets() {
 }
 
 export default defineConfig({
+  // 相对路径，兼容本地根路径与 GitHub Pages 项目子路径（/mk-manager/）
+  base: './',
   plugins: [vue(), cesiumAssets()],
   server: {
     port: 5000,
