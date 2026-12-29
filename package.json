@@ -1,0 +1,27 @@
+{
+  "name": "vue-search",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@indoorequal/vue-maplibre-gl": "^9.0.1",
+    "@vue/devtools-api": "^8.2.1",
+    "ant-design-vue": "^4.2.6",
+    "cesium": "^1.148.1",
+    "geojson": "^0.5.0",
+    "maplibre-gl": "^5.24.2",
+    "mitt": "^3.0.1",
+    "pinia": "^4.1.1",
+    "three": "^0.188.0",
+    "vue": "^3.0.4",
+    "vue-maplibre-gl": "^5.6.1",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/compiler-sfc": "^3.0.4",
+    "vite": "^8.4.4"
+  }
+}

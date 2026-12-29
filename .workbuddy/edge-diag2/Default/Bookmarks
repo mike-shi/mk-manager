@@ -1,0 +1,95 @@
+{
+   "checksum": "4084768b1d5c16bf1aa10da1671579cf",
+   "roots": {
+      "bookmark_bar": {
+         "children": [ {
+            "date_added": "13332608178043132",
+            "date_last_used": "0",
+            "guid": "d0706d77-0735-497c-ad59-6f2411274ea8",
+            "id": "10",
+            "name": "玩家聚会的网站 - Powered by Discuz!",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://www.tekqart.com/",
+            "visit_count": 0
+         }, {
+            "date_added": "13442569513649541",
+            "date_last_used": "0",
+            "guid": "a96b1756-4224-4c24-91a3-44934b9d507d",
+            "id": "9",
+            "name": "百度一下，你就知道",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.baidu.com/index.php?tn=46092069_1_pg",
+            "visit_count": 0
+         }, {
+            "date_added": "13442569513649424",
+            "date_last_used": "0",
+            "guid": "02047700-45fe-48df-a92d-157c2c685eb8",
+            "id": "8",
+            "name": "Booking.com",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://s3.amazonaws.com/amundsen/redirect/19q2/booking.html?utm_source=win32&utm_medium=favorite",
+            "visit_count": 0
+         }, {
+            "date_added": "13442569513649258",
+            "date_last_used": "0",
+            "guid": "88b0fa57-f9ea-4230-8beb-78bc6b56bd80",
+            "id": "7",
+            "name": "hao123_上网从这里开始",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.hao123.com/?tn=66062291_1_hao_pg",
+            "visit_count": 0
+         }, {
+            "date_added": "13442569513648950",
+            "date_last_used": "0",
+            "guid": "2322466c-c321-49e0-bc95-b7bd2b9f4002",
+            "id": "6",
+            "name": "西瓜视频",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.ixigua.com/?utm_source=acer",
+            "visit_count": 0
+         } ],
+         "date_added": "13442569513486862",
+         "date_last_used": "0",
+         "date_modified": "13442569513649541",
+         "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
+         "id": "1",
+         "name": "收藏夹栏",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "other": {
+         "children": [  ],
+         "date_added": "13442569513486863",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
+         "id": "2",
+         "name": "其他收藏夹",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "synced": {
+         "children": [  ],
+         "date_added": "13442569513486864",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "4cf2e351-0e85-532b-bb37-df045d8f8d0f",
+         "id": "3",
+         "name": "移动收藏夹",
+         "source": "unknown",
+         "type": "folder"
+      }
+   },
+   "sync_metadata": "CjEKDgiIgQISCEM236aiAQAAEgAqGG1OS3RKQnFqYVMrbkRVQno0ckRYTXc9PUgDoAYMEo4BCAMSiQEKHG5qZ0R1ODhlQ3J2WHA4NnBEN2ZIR2NxRnA4OD0SJDdmYmJiNjgyLTQ0NjUtNTgyZi04MGVkLTE2YWQxYTc3NGEzMRgAIAAoADDcws7ejjE4l8jO3o4xQJfIzt6OMUoceXpOQjAxY241NEE3Y1JVMHVUKy9QZ21UdFVvPVoAZQAAAADCPgJgABKsAQgKEqcBChxWNzlNWGNJL3g3M0paOW5lQXA4a0NyK2lkK1U9EiRkMDcwNmQ3Ny0wNzM1LTQ5N2MtYWQ1OS02ZjI0MTEyNzRlYTgYACACKAIwu7/5tqo0OKbFjLKSMUDpo/m2qjRKHCtDaWhmTDVHcitEZVBCREEzVEVXbEJOZmtubz1aHiIccnJJOUJzSUkySXZybUdKd252VWZrVHpYZ3I0PWW2XdUHwj4CYAUSjgEIAhKJAQocWWNTVG9udkVTUHdxQ3M0TDJjclZodjY4TDk4PRIkZWVjOWQ5MzgtOGE4Ni01MzAzLTkwOWItY2IwZmM1YzVlMDFkGAAgACgAMNfCzt6OMTjYx87ejjFA2MfO3o4xShxvUFZraHdCUmJWNjVLQ1dSMitJT05IV29PdTg9WgBlAAAAAMI+AmAAEo4BCAESiQEKHHl4Si82ZnZrZWNyN2twNUVRekI0dFdMcGRiRT0SJDY3MGM1NzI3LTA5NmMtNWViMC1iZTA4LTYwNWZhMDM3OGNmNxgAIAAoADDWws7ejjE4ucfO3o4xQLnHzt6OMUocYVJDV0xnaEY5YjVJbnFLSUR2dUovanZRa0ZjPVoAZQAAAADCPgJgADAAOAA=",
+   "version": 1
+}

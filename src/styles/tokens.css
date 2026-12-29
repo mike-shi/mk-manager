@@ -1,0 +1,75 @@
+/* ============================================================
+   HighLower 低空管理平台 — 设计 Token（从 mockups.css 提取）
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* 基础色 */
+  --bg-deep: #050810;
+  --bg-base: #0A0F1C;
+  --bg-elevated: #111827;
+  --bg-hover: #1A2235;
+  --fg: #E6EDF5;
+  --fg-muted: #8A95A8;
+  --fg-subtle: #5A6478;
+  --border: rgba(120, 160, 220, 0.12);
+  --border-strong: rgba(120, 160, 220, 0.24);
+
+  /* 品牌 */
+  --primary: #FF8A1E;
+  --primary-glow: rgba(255, 138, 30, 0.35);
+  --accent: #22D3EE;
+  --accent-glow: rgba(34, 211, 238, 0.30);
+
+  /* 状态 */
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #3B82F6;
+
+  /* 字体 */
+  --font-ui: 'Fira Sans', -apple-system, system-ui, sans-serif;
+  --font-mono: 'Fira Code', 'Consolas', monospace;
+
+  /* 间距 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* 玻璃态面板 */
+  --panel-bg: linear-gradient(180deg, rgba(17, 24, 39, 0.85), rgba(10, 15, 28, 0.92));
+  --panel-blur: blur(12px);
+  --panel-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(120, 160, 220, 0.06) inset;
+
+  /* 布局尺寸 */
+  --topbar-h: 56px;
+}
+
+/* 浅色主题：覆盖深色默认值，地图页与全部视图共用同一套变量 */
+[data-theme='light'] {
+  --bg-deep: #E7ECF3;
+  --bg-base: #F5F7FA;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #EDF2F8;
+  --fg: #1F2937;
+  --fg-muted: #5B677A;
+  --fg-subtle: #8B95A7;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --primary: #EA7300;
+  --primary-glow: rgba(234, 115, 0, 0.22);
+  --accent: #0891B2;
+  --accent-glow: rgba(8, 145, 178, 0.20);
+  --panel-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(245, 247, 250, 0.96));
+  --panel-shadow: 0 8px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.05) inset;
+}

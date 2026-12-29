@@ -1,0 +1,150 @@
+/* ============================================================
+   公共布局样式（顶栏 / 面板 / 3D 视图占位 / 底栏 / 实体列表 / KPI）
+   ============================================================ */
+
+/* ===== 3D 视图占位（模拟 Cesium 地球） ===== */
+.viewer-placeholder {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 35% 40%, rgba(34,211,238,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(255,138,30,0.06) 0%, transparent 55%),
+    radial-gradient(circle at 50% 55%, #0d1830 0%, #060a14 60%, #03060d 100%);
+  overflow: hidden;
+}
+.viewer-placeholder::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(120,160,220,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,160,220,0.05) 1px, transparent 1px);
+  background-size: 60px 60px;
+  transform: perspective(900px) rotateX(60deg) translateY(-10%) scale(2);
+  transform-origin: center 30%;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 75%);
+}
+.viewer-placeholder::after {
+  content: ''; position: absolute;
+  width: 70%; height: 70%; left: 15%; top: 18%;
+  border-radius: 50%;
+  border: 1px solid rgba(34,211,238,0.15);
+  box-shadow: 0 0 0 60px rgba(34,211,238,0.04) inset, 0 0 80px rgba(34,211,238,0.1) inset;
+  background:
+    radial-gradient(circle at 60% 35%, rgba(34,197,94,0.08) 0%, transparent 25%),
+    radial-gradient(circle at 30% 60%, rgba(245,158,11,0.06) 0%, transparent 20%),
+    radial-gradient(circle at 70% 70%, rgba(59,130,246,0.05) 0%, transparent 18%);
+}
+.viewer-tag {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--fg-subtle); letter-spacing: 2px;
+  z-index: 1; pointer-events: none;
+}
+
+/* ===== 浮动面板 ===== */
+.panel {
+  position: absolute;
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--panel-shadow);
+  z-index: 20;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.panel-head {
+  height: 40px; display: flex; align-items: center; gap: 8px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px; font-weight: 500; flex-shrink: 0;
+}
+.panel-head .icon { width: 16px; height: 16px; color: var(--accent); }
+.panel-head .title { flex: 1; }
+.panel-head .badge {
+  font-family: var(--font-mono); font-size: 10px;
+  padding: 2px 6px; border-radius: 3px;
+  background: rgba(34,211,238,0.12); color: var(--accent);
+}
+.panel-body { padding: var(--space-3); overflow-y: auto; flex: 1; }
+
+/* ===== 实体列表项 ===== */
+.entity-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; border-radius: var(--radius-md);
+  cursor: pointer; transition: all 150ms ease-out;
+  border-left: 2px solid transparent; margin-bottom: 2px;
+}
+.entity-item:hover { background: var(--bg-hover); }
+.entity-item.selected {
+  background: rgba(34,211,238,0.08);
+  border-left-color: var(--accent);
+  box-shadow: 0 0 12px rgba(34,211,238,0.1) inset;
+}
+.entity-item .ent-avatar {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  background: var(--bg-hover);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; position: relative;
+}
+.entity-item .ent-avatar svg { width: 16px; height: 16px; }
+.entity-item .ent-avatar .live-dot {
+  position: absolute; top: -2px; right: -2px;
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 2px solid var(--bg-elevated);
+}
+.entity-item .ent-info { flex: 1; min-width: 0; }
+.entity-item .ent-name { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.entity-item .ent-meta {
+  font-size: 11px; color: var(--fg-muted);
+  font-family: var(--font-mono); margin-top: 2px;
+}
+
+/* ===== KPI 卡 ===== */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kpi {
+  background: var(--bg-hover); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 10px;
+}
+.kpi .kpi-label { font-size: 11px; color: var(--fg-muted); }
+.kpi .kpi-value {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 600;
+  margin-top: 2px; line-height: 1.1;
+}
+.kpi .kpi-unit { font-size: 11px; color: var(--fg-muted); margin-left: 3px; }
+.kpi .kpi-trend { font-size: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.kpi .kpi-trend.up { color: var(--success); }
+.kpi .kpi-trend.down { color: var(--danger); }
+
+/* ===== 底栏 ===== */
+.bottombar {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 96px;
+  background: linear-gradient(0deg, rgba(5,8,16,0.95), rgba(5,8,16,0.75));
+  border-top: 1px solid var(--border);
+  z-index: 40;
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  display: flex; flex-direction: column;
+}
+
+/* ===== 工具栏图标按钮 ===== */
+.tool-btn {
+  width: 36px; height: 36px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ===== 页面根容器（模块页） ===== */
+.module-root { position: absolute; inset: 0; overflow: hidden; }
+
+/* 浅色主题：覆盖上方硬编码的深色渐变 */
+[data-theme='light'] .viewer-placeholder {
+  background:
+    radial-gradient(ellipse at 35% 40%, rgba(8,145,178,0.06) 0%, transparent 50%),
+    radial-gradient(circle at 50% 55%, #FFFFFF 0%, #EEF3F9 60%, #E2EAF3 100%);
+}
+[data-theme='light'] .bottombar {
+  background: linear-gradient(0deg, rgba(255,255,255,0.96), rgba(245,247,250,0.82));
+}

@@ -1,0 +1,65 @@
+/* ============================================================
+   全局基础样式
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #app {
+  height: 100%;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--bg-deep);
+  -webkit-font-smoothing: antialiased;
+}
+
+body { overflow: hidden; }
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--fg-muted); }
+.subtle { color: var(--fg-subtle); }
+
+.section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--fg-subtle);
+  font-weight: 600;
+  padding: 8px 10px 6px;
+}
+
+/* 细滚动条（面板内） */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* 状态徽章（公共） */
+.badge-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 10px;
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.badge-status .dot { width: 6px; height: 6px; border-radius: 50%; }
+.badge-status.success { background: rgba(34,197,94,0.12); color: var(--success); }
+.badge-status.success .dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+.badge-status.warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+.badge-status.warning .dot { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+.badge-status.danger { background: rgba(239,68,68,0.12); color: var(--danger); }
+.badge-status.danger .dot { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+.badge-status.info { background: rgba(59,130,246,0.12); color: var(--info); }
+.badge-status.info .dot { background: var(--info); }
+
+/* antdv 组件深度适配：让组件库贴合 OLED 暗色大屏 */
+.ant-btn { font-family: var(--font-ui); }
+.ant-input-affix-wrapper, .ant-input {
+  font-family: var(--font-ui);
+}
+.ant-table-thead > tr > th {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px !important;
+}

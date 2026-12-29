@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>模块1 · 三维场景可视化 — HighLower</title>
+<link rel="stylesheet" href="mockups.css">
+<style>
+  /* ===== 模块1专属 ===== */
+  /* 左侧图层面板 */
+  .panel-layers {
+    left: 16px; top: 72px; width: 300px;
+    max-height: calc(100vh - 200px);
+  }
+  .panel-layers .panel-body { padding: 8px; }
+
+  /* 分类分组 */
+  .layer-group { margin-bottom: 6px; }
+  .layer-group-title {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--fg-subtle); font-weight: 600;
+    padding: 8px 10px 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .layer-group-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* 右侧视角面板 */
+  .panel-view {
+    right: 16px; top: 72px; width: 240px;
+  }
+  .view-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; }
+  .view-preset {
+    padding: 10px 8px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    cursor: pointer;
+    text-align: center;
+    transition: all 150ms ease-out;
+  }
+  .view-preset:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .view-preset.active {
+    border-color: rgba(34,211,238,0.4);
+    background: rgba(34,211,238,0.08);
+    box-shadow: 0 0 0 1px rgba(34,211,238,0.2) inset;
+  }
+  .view-preset svg { width: 22px; height: 22px; margin-bottom: 4px; color: var(--fg-muted); }
+  .view-preset.active svg { color: var(--accent); }
+  .view-preset .vp-name { font-size: 11px; }
+  .view-preset .vp-en { font-size: 9px; color: var(--fg-subtle); font-family: var(--font-mono); }
+
+  /* 罗盘 */
+  .compass {
+    width: 110px; height: 110px;
+    margin: 12px auto;
+    position: relative;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--bg-elevated) 0%, var(--bg-base) 100%);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 0 24px rgba(34,211,238,0.08) inset;
+  }
+  .compass::before {
+    content: ''; position: absolute; inset: 8px;
+    border-radius: 50%; border: 1px dashed var(--border);
+  }
+  .compass .needle {
+    position: absolute; left: 50%; top: 50%;
+    width: 2px; height: 42px;
+    transform: translate(-50%, -100%) rotate(0deg);
+    transform-origin: 50% 100%;
+    transition: transform 400ms cubic-bezier(0.16,1,0.3,1);
+  }
+  .compass .needle::before {
+    content: ''; position: absolute; left: 50%; top: 0;
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 14px solid var(--danger);
+    transform: translateX(-50%);
+    filter: drop-shadow(0 0 4px var(--danger));
+  }
+  .compass .needle::after {
+    content: ''; position: absolute; left: 50%; bottom: 0;
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 14px solid var(--fg-subtle);
+    transform: translateX(-50%);
+  }
+  .compass .dir-n, .compass .dir-s, .compass .dir-e, .compass .dir-w {
+    position: absolute; font-family: var(--font-mono);
+    font-size: 10px; color: var(--fg-muted); font-weight: 600;
+  }
+  .compass .dir-n { top: 4px; left: 50%; transform: translateX(-50%); color: var(--danger); }
+  .compass .dir-s { bottom: 4px; left: 50%; transform: translateX(-50%); }
+  .compass .dir-e { right: 6px; top: 50%; transform: translateY(-50%); }
+  .compass .dir-w { left: 6px; top: 50%; transform: translateY(-50%); }
+  .compass .center-dot {
+    position: absolute; left: 50%; top: 50%;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+  .heading-val {
+    text-align: center; font-family: var(--font-mono);
+    font-size: 11px; color: var(--fg-muted);
+    margin-top: -4px; margin-bottom: 8px;
+  }
+  .heading-val b { color: var(--accent); font-weight: 600; }
+
+  /* 高度滑块 */
+  .altitude-control { padding: 8px 12px 12px; }
+  .altitude-control .ac-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--fg-muted); margin-bottom: 8px;
+  }
+  .altitude-control .ac-val { font-family: var(--font-mono); color: var(--fg); font-size: 13px; }
+  .alt-bar {
+    height: 4px; background: var(--bg-hover); border-radius: 2px; position: relative;
+  }
+  .alt-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+  .alt-knob {
+    position: absolute; top: 50%; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--fg);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px var(--accent-glow);
+    cursor: pointer;
+  }
+  .alt-ticks {
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 9px; color: var(--fg-subtle);
+    margin-top: 6px;
+  }
+
+  /* 左下角坐标 */
+  .panel-coords {
+    left: 16px; bottom: 112px;
+    padding: 10px 14px;
+    display: flex; gap: 20px; align-items: center;
+  }
+  .coord-block { display: flex; flex-direction: column; gap: 2px; }
+  .coord-block .cl { font-size: 9px; color: var(--fg-subtle); text-transform: uppercase; letter-spacing: 1px; }
+  .coord-block .cv { font-family: var(--font-mono); font-size: 12px; color: var(--fg); }
+  .coord-sep { width: 1px; height: 24px; background: var(--border); }
+  .scale-bar { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); }
+  .scale-bar .bar { width: 50px; height: 3px; background: var(--fg-muted); position: relative; }
+  .scale-bar .bar::before, .scale-bar .bar::after {
+    content: ''; position: absolute; width: 1px; height: 7px; background: var(--fg-muted); top: -2px;
+  }
+  .scale-bar .bar::before { left: 0; }
+  .scale-bar .bar::after { right: 0; }
+
+  /* 右下角工具 */
+  .panel-tools {
+    right: 16px; bottom: 112px;
+    padding: 6px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .panel-tools .btn-icon-only { width: 36px; height: 36px; }
+  .panel-tools .tool-sep { height: 1px; background: var(--border); margin: 2px 4px; }
+
+  /* 底部时间轴 */
+  .timeline-wrap { flex: 1; display: flex; flex-direction: column; padding: 8px 20px; }
+  .timeline-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .timeline-head .tl-left { display: flex; align-items: center; gap: 12px; }
+  .timeline-head .tl-title { font-size: 12px; color: var(--fg-muted); }
+  .timeline-head .tl-time { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+  .timeline-head .tl-right { display: flex; align-items: center; gap: 6px; }
+  .play-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 0 12px var(--primary-glow);
+    border: none;
+  }
+  .play-btn svg { width: 13px; height: 13px; }
+
+  .timeline-track {
+    position: relative; height: 36px;
+    background: var(--bg-elevated);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .timeline-ruler {
+    position: absolute; inset: 0;
+    display: flex;
+  }
+  .timeline-ruler .tick {
+    flex: 1; border-right: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 9px;
+    color: var(--fg-subtle);
+    padding: 3px 0 0 4px;
+  }
+  .timeline-ruler .tick:last-child { border-right: none; }
+  .timeline-progress {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, rgba(34,211,238,0.05), rgba(34,211,238,0.15));
+    border-right: 2px solid var(--accent);
+    box-shadow: 2px 0 8px var(--accent-glow);
+    pointer-events: none;
+  }
+  .timeline-event {
+    position: absolute; top: 18px;
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 8px solid var(--danger);
+    transform: translateX(-50%);
+    filter: drop-shadow(0 0 3px var(--danger));
+  }
+  .timeline-event.warn { border-top-color: var(--warning); filter: drop-shadow(0 0 3px var(--warning)); }
+  .timeline-event.info { border-top-color: var(--info); filter: drop-shadow(0 0 3px var(--info)); }
+
+  .timeline-legend { display: flex; gap: 14px; font-size: 10px; color: var(--fg-muted); margin-top: 4px; }
+  .timeline-legend span { display: flex; align-items: center; gap: 4px; }
+  .timeline-legend i { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* 浮动小标签：图层计数 */
+  .panel-layers .group-count {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--fg-subtle);
+  }
+</style>
+</head>
+<body>
+
+<!-- 3D 视图占位 -->
+<div class="viewer-placeholder">
+  <div class="viewer-tag">CESIUM 3D VIEWER · 实时渲染区</div>
+</div>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L4 7v10l8 5 8-5V7z"/><path d="M12 22V12"/><path d="M4 7l8 5 8-5"/></svg>
+    </div>
+    <div>
+      <div>HighLower <span class="sub">低空管理平台</span></div>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <a class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      三维场景
+    </a>
+    <a href="module2-trajectory.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+      航迹管理
+    </a>
+    <a href="module3-infrastructure.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+      基础设施
+    </a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input placeholder="搜索地点 / 坐标 / 实体ID">
+    <kbd>Ctrl K</kbd>
+  </div>
+  <div class="stat-chip success" style="margin-left:12px">
+    <span class="dot"></span><span class="num">128</span><span>在线</span>
+  </div>
+  <div class="stat-chip danger" style="margin-left:8px">
+    <span class="dot"></span><span class="num">3</span><span>告警</span>
+  </div>
+  <div class="user">SH</div>
+</header>
+
+<!-- 左侧：图层管理面板 -->
+<aside class="panel panel-layers">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+    <span class="title">图层管理</span>
+    <span class="badge">12 / 18</span>
+    <span class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+  </div>
+  <div class="panel-body">
+
+    <div class="layer-group">
+      <div class="layer-group-title">基础底图 <span class="group-count">4</span></div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></div>
+        <div class="layer-info"><div class="layer-name">卫星影像</div><div class="layer-meta">天地图 · 18级</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="opacity-row">
+        透明度<div class="opacity-bar"><div class="opacity-fill" style="width:85%"></div><div class="opacity-knob" style="left:85%"></div></div><div class="opacity-val">85</div>
+      </div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div>
+        <div class="layer-info"><div class="layer-name">地形 (DEM)</div><div class="layer-meta">SRTM 30m</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+        <div class="layer-info"><div class="layer-name">矢量地图</div><div class="layer-meta">OSM · 道路/建筑</div></div>
+        <div class="toggle"></div>
+      </div>
+    </div>
+
+    <div class="layer-group">
+      <div class="layer-group-title">三维模型 <span class="group-count">5</span></div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div class="layer-info"><div class="layer-name">倾斜摄影</div><div class="layer-meta">深圳南山 · 3D Tiles</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="opacity-row">
+        透明度<div class="opacity-bar"><div class="opacity-fill" style="width:100%"></div><div class="opacity-knob" style="left:100%"></div></div><div class="opacity-val">100</div>
+      </div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg></div>
+        <div class="layer-info"><div class="layer-name">BIM 模型</div><div class="layer-meta">起降场结构 · LOD2</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg></div>
+        <div class="layer-info"><div class="layer-name">人工建模</div><div class="layer-meta">城市建筑白模</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="layer-info"><div class="layer-name">点云数据</div><div class="layer-meta">电力塔 · LAS</div></div>
+        <div class="toggle"></div>
+      </div>
+    </div>
+
+    <div class="layer-group">
+      <div class="layer-group-title">空域 & 标注 <span class="group-count">4</span></div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 10h18M3 14h18"/></svg></div>
+        <div class="layer-info"><div class="layer-name">禁飞区</div><div class="layer-meta">民航局 · 7 区域</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-12a8 8 0 0 1 16 0c0 7.5-8 12-8 12Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="layer-info"><div class="layer-name">限高区</div><div class="layer-meta">120m / 300m</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div>
+        <div class="layer-info"><div class="layer-name">临时管制</div><div class="layer-meta">2 进行中</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="layer-info"><div class="layer-name">兴趣点 POI</div><div class="layer-meta">用户标注 · 56</div></div>
+        <div class="toggle"></div>
+      </div>
+    </div>
+
+    <div class="layer-group">
+      <div class="layer-group-title">实时数据 <span class="group-count">3</span></div>
+      <div class="layer-item on">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></div>
+        <div class="layer-info"><div class="layer-name">ADS-B 航迹</div><div class="layer-meta">1Hz · 128 目标</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></div>
+        <div class="layer-info"><div class="layer-name">气象数据</div><div class="layer-meta">风场 · 5min</div></div>
+        <div class="toggle"></div>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<!-- 右侧：视角控制面板 -->
+<aside class="panel panel-view">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+    <span class="title">视角控制</span>
+    <span class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span>
+  </div>
+  <div class="panel-body" style="padding:8px">
+
+    <div class="view-presets">
+      <div class="view-preset active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+        <div class="vp-name">俯视</div><div class="vp-en">TOP</div>
+      </div>
+      <div class="view-preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/></svg>
+        <div class="vp-name">平视</div><div class="vp-en">EYE</div>
+      </div>
+      <div class="view-preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        <div class="vp-name">漫游</div><div class="vp-en">ROAM</div>
+      </div>
+      <div class="view-preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="vp-name">正北</div><div class="vp-en">NORTH</div>
+      </div>
+    </div>
+
+    <div class="compass">
+      <span class="dir-n">N</span><span class="dir-s">S</span>
+      <span class="dir-e">E</span><span class="dir-w">W</span>
+      <div class="needle"></div>
+      <div class="center-dot"></div>
+    </div>
+    <div class="heading-val">航向 <b>0°</b> · 俯仰 <b>-45°</b></div>
+
+    <div class="altitude-control">
+      <div class="ac-label">
+        <span>视图高度</span>
+        <span class="ac-val">2.4 km</span>
+      </div>
+      <div class="alt-bar">
+        <div class="alt-fill" style="width:42%"></div>
+        <div class="alt-knob" style="left:42%"></div>
+      </div>
+      <div class="alt-ticks">
+        <span>50m</span><span>1km</span><span>10km</span><span>100km</span>
+      </div>
+    </div>
+
+    <div style="padding:8px 4px 4px">
+      <button class="btn accent" style="width:100%;justify-content:center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        漫游飞行
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- 左下：坐标信息 -->
+<div class="panel panel-coords">
+  <div class="coord-block">
+    <span class="cl">经度 LNG</span>
+    <span class="cv">113.9408°E</span>
+  </div>
+  <div class="coord-sep"></div>
+  <div class="coord-block">
+    <span class="cl">纬度 LAT</span>
+    <span class="cv">22.5266°N</span>
+  </div>
+  <div class="coord-sep"></div>
+  <div class="coord-block">
+    <span class="cl">高程 ALT</span>
+    <span class="cv">86.4 m</span>
+  </div>
+  <div class="coord-sep"></div>
+  <div class="scale-bar">
+    <div class="bar"></div>
+    <span>500 m</span>
+  </div>
+</div>
+
+<!-- 右下：工具栏 -->
+<div class="panel panel-tools">
+  <button class="btn-icon-only active" title="平移">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9V5a2 2 0 0 1 4 0v6M9 7v8M3 11l2-2 2 2M14 7h6M17 4v6M14 17l3 3 3-3M17 14v6"/></svg>
+  </button>
+  <button class="btn-icon-only" title="缩放">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></svg>
+  </button>
+  <button class="btn-icon-only" title="旋转">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6L21 8"/><path d="M21 3v5h-5"/></svg>
+  </button>
+  <div class="tool-sep"></div>
+  <button class="btn-icon-only" title="测量距离">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0L2.7 16.7a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4Z"/><path d="m7.5 10.5 2 2M10.5 7.5l2 2M13.5 4.5l2 2M4.5 13.5l2 2"/></svg>
+  </button>
+  <button class="btn-icon-only" title="测量面积">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+  </button>
+  <button class="btn-icon-only" title="通视分析">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+  <div class="tool-sep"></div>
+  <button class="btn-icon-only" title="截图">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+  </button>
+  <button class="btn-icon-only" title="全屏">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+</div>
+
+<!-- 底部：时间轴 -->
+<footer class="bottombar">
+  <div class="timeline-wrap">
+    <div class="timeline-head">
+      <div class="tl-left">
+        <button class="play-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <div>
+          <div class="tl-title">时间轴 · 历史回放</div>
+          <div class="tl-time mono">2026-09-16 14:32:08 → 14:38:42</div>
+        </div>
+      </div>
+      <div class="tl-right">
+        <span class="muted" style="font-size:11px">倍速</span>
+        <button class="btn">1x</button>
+        <button class="btn">2x</button>
+        <button class="btn accent">4x</button>
+        <button class="btn">实时</button>
+      </div>
+    </div>
+    <div class="timeline-track">
+      <div class="timeline-ruler">
+        <div class="tick">14:30</div><div class="tick">14:32</div><div class="tick">14:34</div>
+        <div class="tick">14:36</div><div class="tick">14:38</div><div class="tick">14:40</div>
+      </div>
+      <div class="timeline-progress" style="width:55%"></div>
+      <div class="timeline-event" style="left:18%"></div>
+      <div class="timeline-event warn" style="left:38%"></div>
+      <div class="timeline-event info" style="left:62%"></div>
+      <div class="timeline-event" style="left:81%"></div>
+    </div>
+    <div class="timeline-legend">
+      <span><i style="background:var(--danger)"></i>告警</span>
+      <span><i style="background:var(--warning)"></i>预警</span>
+      <span><i style="background:var(--info)"></i>事件</span>
+      <span style="margin-left:auto" class="mono">帧率 58 fps · 渲染 12.4 ms</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

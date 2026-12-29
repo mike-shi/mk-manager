@@ -1,0 +1,5 @@
+2026/12/24-15:05:16.184 1c60 Creating DB D:\work\vue-search\.workbuddy\edge-diag2\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/12/24-15:05:16.209 1c60 Reusing MANIFEST D:\work\vue-search\.workbuddy\edge-diag2\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/24-15:05:20.549 6374 Level-0 table #5: started
+2026/12/24-15:05:20.552 6374 Level-0 table #5: 683284 bytes OK
+2026/12/24-15:05:20.553 6374 Delete type=0 #3

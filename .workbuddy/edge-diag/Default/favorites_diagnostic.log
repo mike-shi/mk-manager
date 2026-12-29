@@ -1,0 +1,26 @@
+2026-12-23 08:06:55.583: [INFO] VisibilityChanged: 0
+2026-12-23 08:06:55.614: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.614: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.615: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.615: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.616: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.617: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.617: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.618: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.618: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.619: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.620: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.626: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-23 08:06:55.627: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-23 08:06:55.627: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-23 08:06:55.627: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-23 08:06:55.627: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-23 08:06:55.627: [INFO] OnDoneLoading sync enabled: 0
+2026-12-23 08:06:55.632: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-23 08:06:55.784: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-23 08:06:55.786: [INFO] Primary account changed.
+2026-12-23 08:06:55.786: [INFO] OnPrimaryAccountChanged PrimaryAccountChangeEvent::Type::kSet
+2026-12-23 08:06:55.788: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-23 08:06:55.888: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-23 08:06:58.843: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-23 08:06:59.403: [INFO] Sync initialization duration: 3039ms

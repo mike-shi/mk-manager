@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>模块2 · 无人机/eVTOL 航迹管理 — HighLower</title>
+<link rel="stylesheet" href="mockups.css">
+<style>
+  /* ===== 模块2专属 ===== */
+  /* 左侧机队面板 */
+  .panel-fleet {
+    left: 16px; top: 72px; width: 320px;
+    max-height: calc(100vh - 200px);
+  }
+  .fleet-filter {
+    display: flex; gap: 4px; padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .fleet-filter .chip {
+    flex: 1; text-align: center;
+    padding: 5px 0;
+    font-size: 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--fg-muted);
+    border: 1px solid transparent;
+    transition: all 150ms ease-out;
+  }
+  .fleet-filter .chip:hover { background: var(--bg-hover); color: var(--fg); }
+  .fleet-filter .chip.active {
+    background: rgba(34,211,238,0.1);
+    color: var(--accent);
+    border-color: rgba(34,211,238,0.25);
+  }
+  .fleet-filter .chip .cnt { font-family: var(--font-mono); margin-left: 3px; font-size: 10px; }
+
+  .fleet-summary {
+    display: flex; gap: 8px; padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .fleet-summary .fs-cell { flex: 1; text-align: center; }
+  .fleet-summary .fs-val { font-family: var(--font-mono); font-size: 18px; font-weight: 600; }
+  .fleet-summary .fs-lbl { font-size: 10px; color: var(--fg-muted); margin-top: 2px; }
+  .fleet-summary .fs-cell.online .fs-val { color: var(--success); }
+  .fleet-summary .fs-cell.warn .fs-val { color: var(--warning); }
+  .fleet-summary .fs-cell.off .fs-val { color: var(--fg-subtle); }
+
+  /* 右侧详情面板 */
+  .panel-detail {
+    right: 16px; top: 72px; width: 360px;
+    max-height: calc(100vh - 200px);
+  }
+  .detail-hero {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(34,211,238,0.06), transparent);
+  }
+  .detail-hero .dh-top { display: flex; align-items: center; gap: 12px; }
+  .detail-hero .drone-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-md);
+    background: rgba(34,211,238,0.1);
+    border: 1px solid rgba(34,211,238,0.3);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent);
+  }
+  .detail-hero .drone-icon svg { width: 24px; height: 24px; }
+  .detail-hero .dh-name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .detail-hero .dh-id { font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px; padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tele-cell {
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    text-align: center;
+  }
+  .tele-cell .tc-lbl { font-size: 10px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .tele-cell .tc-val { font-family: var(--font-mono); font-size: 17px; font-weight: 600; margin-top: 2px; line-height: 1.1; }
+  .tele-cell .tc-unit { font-size: 10px; color: var(--fg-muted); }
+  .tele-cell.warn .tc-val { color: var(--warning); }
+  .tele-cell.danger .tc-val { color: var(--danger); }
+
+  /* 电池条 */
+  .battery-row {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .battery-row .br-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .battery-row .br-lbl { font-size: 11px; color: var(--fg-muted); }
+  .battery-row .br-val { font-family: var(--font-mono); font-size: 13px; }
+  .battery-bar {
+    height: 6px; background: var(--bg-hover); border-radius: 3px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .battery-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--success), #16a34a);
+    border-radius: 3px;
+    box-shadow: 0 0 8px rgba(34,197,94,0.4);
+  }
+  .battery-fill.warn { background: linear-gradient(90deg, var(--warning), #d97706); box-shadow: 0 0 8px rgba(245,158,11,0.4); }
+  .battery-fill.danger { background: linear-gradient(90deg, var(--danger), #b91c1c); box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+  .battery-segments {
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 9px; color: var(--fg-subtle);
+    margin-top: 4px;
+  }
+
+  /* 信号格 */
+  .signal-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .signal-bars { display: flex; gap: 2px; align-items: flex-end; }
+  .signal-bars i {
+    width: 4px; background: var(--success); border-radius: 1px;
+    box-shadow: 0 0 4px rgba(34,197,94,0.4);
+  }
+  .signal-bars i:nth-child(1) { height: 5px; }
+  .signal-bars i:nth-child(2) { height: 8px; }
+  .signal-bars i:nth-child(3) { height: 11px; }
+  .signal-bars i:nth-child(4) { height: 14px; }
+  .signal-bars i:nth-child(5) { height: 17px; background: var(--bg-hover); box-shadow: none; }
+  .signal-row .sr-lbl { font-size: 11px; color: var(--fg-muted); flex: 1; }
+  .signal-row .sr-val { font-family: var(--font-mono); font-size: 12px; }
+
+  /* 航迹段列表 */
+  .track-segments { padding: 8px 12px; }
+  .track-seg {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background 150ms ease-out;
+    margin-bottom: 2px;
+  }
+  .track-seg:hover { background: var(--bg-hover); }
+  .track-seg.selected { background: rgba(34,211,238,0.08); box-shadow: inset 0 0 0 1px rgba(34,211,238,0.2); }
+  .track-seg .ts-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .track-seg .ts-info { flex: 1; min-width: 0; }
+  .track-seg .ts-name { font-size: 12px; }
+  .track-seg .ts-meta { font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); margin-top: 2px; }
+  .track-seg .ts-time { font-family: var(--font-mono); font-size: 10px; color: var(--fg-subtle); }
+
+  /* 操作按钮组 */
+  .action-row {
+    display: flex; gap: 6px; padding: 10px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .action-row .btn { flex: 1; justify-content: center; }
+  .action-row .btn.danger { color: var(--danger); border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.08); }
+
+  /* ===== 3D 视图上的航迹叠加 (SVG) ===== */
+  .track-overlay {
+    position: absolute;
+    inset: 56px 0 96px 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .track-svg { width: 100%; height: 100%; }
+
+  /* 告警浮窗 */
+  .alert-bar {
+    position: absolute;
+    top: 72px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.08));
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 20px;
+    box-shadow: 0 0 24px rgba(239,68,68,0.2);
+    z-index: 30;
+    backdrop-filter: var(--panel-blur);
+  }
+  .alert-bar .ab-icon {
+    width: 20px; height: 20px;
+    border-radius: 50%; background: var(--danger);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .alert-bar .ab-icon svg { width: 12px; height: 12px; }
+  .alert-bar .ab-text { font-size: 13px; }
+  .alert-bar .ab-text b { color: var(--danger); }
+  .alert-bar .ab-time { font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); }
+  .alert-bar .ab-action {
+    font-size: 11px; color: var(--accent); cursor: pointer;
+    padding: 3px 10px; border-radius: 12px;
+    background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.25);
+  }
+
+  /* 底部：告警列表 + 时间轴 */
+  .bottombar { height: 140px; }
+  .bottom-split { display: flex; height: 100%; }
+  .bottom-alerts {
+    width: 360px;
+    border-right: 1px solid var(--border);
+    padding: 8px 12px;
+    overflow-y: auto;
+  }
+  .bottom-alerts .ba-title {
+    font-size: 11px; color: var(--fg-muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .bottom-alerts .ba-title .cnt {
+    background: var(--danger); color: #fff;
+    padding: 1px 6px; border-radius: 8px; font-size: 10px;
+    font-family: var(--font-mono);
+  }
+  .alert-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: var(--radius-md);
+    margin-bottom: 2px; cursor: pointer;
+    transition: background 150ms ease-out;
+  }
+  .alert-item:hover { background: var(--bg-hover); }
+  .alert-item .ai-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .alert-item .ai-text { flex: 1; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .alert-item .ai-time { font-family: var(--font-mono); font-size: 10px; color: var(--fg-subtle); }
+
+  .timeline-wrap { flex: 1; padding: 8px 20px; }
+</style>
+</head>
+<body>
+
+<!-- 3D 视图占位 -->
+<div class="viewer-placeholder">
+  <div class="viewer-tag">CESIUM 3D · 航迹实时追踪</div>
+</div>
+
+<!-- 航迹 SVG 叠加 -->
+<div class="track-overlay">
+  <svg class="track-svg" viewBox="0 0 1600 800" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="trackGrad1" x1="0" x2="1">
+        <stop offset="0" stop-color="#22D3EE" stop-opacity="0"/>
+        <stop offset="0.3" stop-color="#22D3EE" stop-opacity="0.4"/>
+        <stop offset="1" stop-color="#22D3EE" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="trackGrad2" x1="0" x2="1">
+        <stop offset="0" stop-color="#FF8A1E" stop-opacity="0"/>
+        <stop offset="1" stop-color="#FF8A1E" stop-opacity="0.9"/>
+      </linearGradient>
+      <linearGradient id="trackGrad3" x1="0" x2="1">
+        <stop offset="0" stop-color="#22C55E" stop-opacity="0"/>
+        <stop offset="1" stop-color="#22C55E" stop-opacity="0.9"/>
+      </linearGradient>
+      <filter id="glow1"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+
+    <!-- 计划航线 (虚线) -->
+    <path d="M 200 600 Q 400 400 700 350 T 1200 200" stroke="rgba(138,149,168,0.4)" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>
+
+    <!-- 实时航迹 1 (青色 - 选中) -->
+    <path d="M 200 600 Q 400 420 680 360" stroke="url(#trackGrad1)" stroke-width="2.5" fill="none" filter="url(#glow1)"/>
+    <path d="M 680 360 Q 720 350 760 345" stroke="#22D3EE" stroke-width="3" fill="none" filter="url(#glow1)"/>
+
+    <!-- 实时航迹 2 (橙色) -->
+    <path d="M 1400 700 Q 1200 500 950 480 T 600 450" stroke="url(#trackGrad2)" stroke-width="2" fill="none" filter="url(#glow1)"/>
+
+    <!-- 实时航迹 3 (绿色) -->
+    <path d="M 100 250 Q 300 280 500 260 T 900 280" stroke="url(#trackGrad3)" stroke-width="2" fill="none" filter="url(#glow1)"/>
+
+    <!-- 航迹 4 (告警-红色) -->
+    <path d="M 1300 150 Q 1100 250 950 350" stroke="#EF4444" stroke-width="2" fill="none" filter="url(#glow1)" opacity="0.9"/>
+
+    <!-- 起点标记 -->
+    <circle cx="200" cy="600" r="4" fill="#22D3EE" opacity="0.5"/>
+    <circle cx="1400" cy="700" r="4" fill="#FF8A1E" opacity="0.5"/>
+    <circle cx="100" cy="250" r="4" fill="#22C55E" opacity="0.5"/>
+
+    <!-- 无人机 1 (选中，带光环) -->
+    <circle cx="760" cy="345" r="14" fill="rgba(34,211,238,0.15)" filter="url(#glow1)"/>
+    <circle cx="760" cy="345" r="8" fill="rgba(34,211,238,0.3)"/>
+    <g transform="translate(760 345)">
+      <path d="M -7 -5 L 7 -5 L 5 5 L -5 5 Z" fill="#22D3EE" stroke="#0a0f1c" stroke-width="1"/>
+    </g>
+    <!-- 标签 -->
+    <g transform="translate(775 340)">
+      <rect x="0" y="-10" width="92" height="20" rx="4" fill="rgba(17,24,39,0.9)" stroke="rgba(34,211,238,0.4)"/>
+      <text x="6" y="3" fill="#22D3EE" font-family="Fira Code" font-size="10" font-weight="600">DJI-M300</text>
+      <text x="58" y="3" fill="#8A95A8" font-family="Fira Code" font-size="9">182m</text>
+    </g>
+
+    <!-- 无人机 2 -->
+    <g transform="translate(600 450)">
+      <circle r="10" fill="rgba(255,138,30,0.15)"/>
+      <circle r="6" fill="rgba(255,138,30,0.35)"/>
+      <path d="M -5 -3 L 5 -3 L 4 3 L -4 3 Z" fill="#FF8A1E" transform="rotate(35)"/>
+    </g>
+    <g transform="translate(615 445)">
+      <rect x="0" y="-10" width="80" height="18" rx="4" fill="rgba(17,24,39,0.9)" stroke="rgba(255,138,30,0.3)"/>
+      <text x="5" y="2" fill="#FF8A1E" font-family="Fira Code" font-size="9">eVTOL-X1</text>
+    </g>
+
+    <!-- 无人机 3 -->
+    <g transform="translate(900 280)">
+      <circle r="10" fill="rgba(34,197,94,0.15)"/>
+      <circle r="6" fill="rgba(34,197,94,0.35)"/>
+      <path d="M -5 -3 L 5 -3 L 4 3 L -4 3 Z" fill="#22C55E" transform="rotate(-20)"/>
+    </g>
+
+    <!-- 无人机 4 (告警) -->
+    <g transform="translate(950 350)">
+      <circle r="16" fill="rgba(239,68,68,0.15)" filter="url(#glow1)">
+        <animate attributeName="r" values="12;18;12" dur="1.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.4;0.1;0.4" dur="1.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="7" fill="rgba(239,68,68,0.4)"/>
+      <path d="M -5 -3 L 5 -3 L 4 3 L -4 3 Z" fill="#EF4444" transform="rotate(60)"/>
+    </g>
+    <g transform="translate(965 348)">
+      <rect x="0" y="-10" width="96" height="20" rx="4" fill="rgba(239,68,68,0.15)" stroke="rgba(239,68,68,0.5)"/>
+      <text x="5" y="3" fill="#EF4444" font-family="Fira Code" font-size="10" font-weight="600">! PHANTOM-7</text>
+    </g>
+
+    <!-- 航迹预测延长线 -->
+    <path d="M 760 345 Q 820 330 900 310" stroke="#22D3EE" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity="0.5"/>
+
+    <!-- 禁飞区 (虚线圆) -->
+    <ellipse cx="1100" cy="500" rx="120" ry="80" fill="rgba(239,68,68,0.05)" stroke="rgba(239,68,68,0.3)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="1040" y="505" fill="rgba(239,68,68,0.7)" font-family="Fira Code" font-size="10">RESTRICTED</text>
+  </svg>
+</div>
+
+<!-- 告警浮条 -->
+<div class="alert-bar">
+  <div class="ab-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22z"/><path d="M12 9v5M12 18v.01" stroke="#fff" stroke-width="2"/></svg></div>
+  <div>
+    <div class="ab-text"><b>PHANTOM-7</b> 偏离计划航线 48m · 接近禁飞区边界</div>
+    <div class="ab-time mono">14:36:42 · 距边界 320m</div>
+  </div>
+  <div class="ab-action">处置 →</div>
+</div>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L4 7v10l8 5 8-5V7z"/><path d="M12 22V12"/><path d="M4 7l8 5 8-5"/></svg>
+    </div>
+    <div><div>HighLower <span class="sub">低空管理平台</span></div></div>
+  </div>
+  <nav class="nav-tabs">
+    <a href="module1-3d-scene.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      三维场景
+    </a>
+    <a class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+      航迹管理
+    </a>
+    <a href="module3-infrastructure.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+      基础设施
+    </a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input placeholder="搜索无人机 / 设备ID / 航线">
+    <kbd>Ctrl K</kbd>
+  </div>
+  <div class="stat-chip success" style="margin-left:12px">
+    <span class="dot"></span><span class="num">47</span><span>在线</span>
+  </div>
+  <div class="stat-chip danger" style="margin-left:8px">
+    <span class="dot"></span><span class="num">2</span><span>告警</span>
+  </div>
+  <div class="user">SH</div>
+</header>
+
+<!-- 左侧：机队列表 -->
+<aside class="panel panel-fleet">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 7v10l8 5 8-5V7z"/><circle cx="12" cy="12" r="2"/></svg>
+    <span class="title">机队列表</span>
+    <span class="badge">47/52</span>
+    <span class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M7 12h10M10 18h4"/></svg></span>
+  </div>
+
+  <div class="fleet-filter">
+    <div class="chip active">全部<span class="cnt">52</span></div>
+    <div class="chip">在线<span class="cnt">47</span></div>
+    <div class="chip">告警<span class="cnt">2</span></div>
+    <div class="chip">离线<span class="cnt">5</span></div>
+  </div>
+
+  <div class="fleet-summary">
+    <div class="fs-cell online"><div class="fs-val">47</div><div class="fs-lbl">在线</div></div>
+    <div class="fs-cell warn"><div class="fs-val">2</div><div class="fs-lbl">告警</div></div>
+    <div class="fs-cell off"><div class="fs-val">3</div><div class="fs-lbl">低电量</div></div>
+  </div>
+
+  <div class="panel-body" style="padding:6px">
+    <div class="section-label">飞行中 · 12</div>
+
+    <div class="entity-item selected">
+      <div class="ent-avatar" style="background:rgba(34,211,238,0.12)">
+        <svg viewBox="0 0 24 24" fill="#22D3EE"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--success)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">DJI-M300 <span class="badge-status success"><span class="dot"></span>飞行</span></div>
+        <div class="ent-meta">182m · 14.2m/s · 电量 78%</div>
+      </div>
+    </div>
+
+    <div class="entity-item">
+      <div class="ent-avatar" style="background:rgba(255,138,30,0.12)">
+        <svg viewBox="0 0 24 24" fill="#FF8A1E"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--success)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">eVTOL-X1 <span class="badge-status success"><span class="dot"></span>巡航</span></div>
+        <div class="ent-meta">320m · 22.5m/s · 电量 65%</div>
+      </div>
+    </div>
+
+    <div class="entity-item">
+      <div class="ent-avatar" style="background:rgba(34,197,94,0.12)">
+        <svg viewBox="0 0 24 24" fill="#22C55E"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--success)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">MAVIC-3E <span class="badge-status success"><span class="dot"></span>巡检</span></div>
+        <div class="ent-meta">96m · 8.1m/s · 电量 91%</div>
+      </div>
+    </div>
+
+    <div class="entity-item">
+      <div class="ent-avatar" style="background:rgba(239,68,68,0.12)">
+        <svg viewBox="0 0 24 24" fill="#EF4444"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--danger)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">PHANTOM-7 <span class="badge-status danger"><span class="dot"></span>偏航</span></div>
+        <div class="ent-meta">144m · 11.8m/s · 电量 42%</div>
+      </div>
+    </div>
+
+    <div class="section-label">待飞 · 35</div>
+
+    <div class="entity-item">
+      <div class="ent-avatar">
+        <svg viewBox="0 0 24 24" fill="#8A95A8"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--fg-subtle)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">DJI-M350 <span class="badge-status info"><span class="dot"></span>待命</span></div>
+        <div class="ent-meta">起降场 #07 · 电量 100%</div>
+      </div>
+    </div>
+
+    <div class="entity-item">
+      <div class="ent-avatar" style="background:rgba(245,158,11,0.12)">
+        <svg viewBox="0 0 24 24" fill="#F59E0B"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--warning)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">INSPIRE-3 <span class="badge-status warning"><span class="dot"></span>充电</span></div>
+        <div class="ent-meta">起降场 #03 · 电量 34%</div>
+      </div>
+    </div>
+
+    <div class="entity-item">
+      <div class="ent-avatar">
+        <svg viewBox="0 0 24 24" fill="#5A6478"><path d="M12 2 4 7v10l8 5 8-5V7z"/></svg>
+        <span class="live-dot" style="background:var(--fg-subtle)"></span>
+      </div>
+      <div class="ent-info">
+        <div class="ent-name">MAVIC-3T <span class="badge-status" style="background:rgba(90,100,120,0.2);color:var(--fg-subtle)"><span class="dot" style="background:var(--fg-subtle)"></span>离线</span></div>
+        <div class="ent-meta">最后在线 13:24</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- 右侧：详情面板 -->
+<aside class="panel panel-detail">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 7v10l8 5 8-5V7z"/><circle cx="12" cy="12" r="2"/></svg>
+    <span class="title">实时详情</span>
+    <span class="badge">1Hz</span>
+    <span class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+  </div>
+
+  <div class="detail-hero">
+    <div class="dh-top">
+      <div class="drone-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 7v10l8 5 8-5V7z"/><circle cx="12" cy="12" r="2"/></svg>
+      </div>
+      <div style="flex:1">
+        <div class="dh-name">DJI-M300 <span class="badge-status success"><span class="dot"></span>飞行中</span></div>
+        <div class="dh-id mono">SN: 4F8A2C · 多旋翼 · 巡检任务</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="telemetry-grid">
+    <div class="tele-cell">
+      <div class="tc-lbl">高度</div>
+      <div class="tc-val">182</div>
+      <div class="tc-unit">m AGL</div>
+    </div>
+    <div class="tele-cell">
+      <div class="tc-lbl">速度</div>
+      <div class="tc-val">14.2</div>
+      <div class="tc-unit">m/s</div>
+    </div>
+    <div class="tele-cell">
+      <div class="tc-lbl">航向</div>
+      <div class="tc-val">047°</div>
+      <div class="tc-unit">NE</div>
+    </div>
+    <div class="tele-cell">
+      <div class="tc-lbl">爬升率</div>
+      <div class="tc-val">+0.8</div>
+      <div class="tc-unit">m/s</div>
+    </div>
+    <div class="tele-cell">
+      <div class="tc-lbl">温度</div>
+      <div class="tc-val">24°</div>
+      <div class="tc-unit">℃</div>
+    </div>
+    <div class="tele-cell warn">
+      <div class="tc-lbl">风速</div>
+      <div class="tc-val">7.2</div>
+      <div class="tc-unit">m/s</div>
+    </div>
+  </div>
+
+  <div class="battery-row">
+    <div class="br-top">
+      <span class="br-lbl">电池 · 4S 锂电</span>
+      <span class="br-val mono">78% · 18:42 剩余</span>
+    </div>
+    <div class="battery-bar"><div class="battery-fill" style="width:78%"></div></div>
+    <div class="battery-segments">
+      <span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span>
+    </div>
+  </div>
+
+  <div class="signal-row">
+    <div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="sr-lbl">GNSS · 14 颗</span>
+    <span class="sr-val mono">-72 dBm</span>
+  </div>
+  <div class="signal-row">
+    <div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="sr-lbl">4G 链路</span>
+    <span class="sr-val mono">良好</span>
+  </div>
+
+  <div class="section-label" style="padding-top:10px">航迹段</div>
+  <div class="track-segments">
+    <div class="track-seg selected">
+      <span class="ts-dot" style="background:var(--accent);box-shadow:0 0 6px var(--accent)"></span>
+      <div class="ts-info">
+        <div class="ts-name">实时航迹</div>
+        <div class="ts-meta">已飞 2.4 km · 用时 06:24</div>
+      </div>
+      <span class="ts-time">14:36</span>
+    </div>
+    <div class="track-seg">
+      <span class="ts-dot" style="background:var(--fg-muted)"></span>
+      <div class="ts-info">
+        <div class="ts-name">计划航线</div>
+        <div class="ts-meta">总长 6.8 km · 预计 14:52</div>
+      </div>
+      <span class="ts-time">—</span>
+    </div>
+    <div class="track-seg">
+      <span class="ts-dot" style="background:var(--info)"></span>
+      <div class="ts-info">
+        <div class="ts-name">历史 09-15</div>
+        <div class="ts-meta">5.1 km · 23 min</div>
+      </div>
+      <span class="ts-time">昨日</span>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>回放</button>
+    <button class="btn accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>跟随</button>
+    <button class="btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>返航</button>
+  </div>
+</aside>
+
+<!-- 底部：告警 + 时间轴 -->
+<footer class="bottombar">
+  <div class="bottom-split">
+    <div class="bottom-alerts">
+      <div class="ba-title">实时告警 <span class="cnt">2</span></div>
+      <div class="alert-item">
+        <span class="ai-dot" style="background:var(--danger);box-shadow:0 0 6px var(--danger)"></span>
+        <span class="ai-text"><b>PHANTOM-7</b> 偏航 48m · 接近禁飞区</span>
+        <span class="ai-time">14:36</span>
+      </div>
+      <div class="alert-item">
+        <span class="ai-dot" style="background:var(--warning)"></span>
+        <span class="ai-text"><b>INSPIRE-3</b> 电量低 34% · 建议返航</span>
+        <span class="ai-time">14:35</span>
+      </div>
+      <div class="alert-item">
+        <span class="ai-dot" style="background:var(--info)"></span>
+        <span class="ai-text"><b>MAVIC-3E</b> 信号弱 -84 dBm</span>
+        <span class="ai-time">14:32</span>
+      </div>
+      <div class="alert-item">
+        <span class="ai-dot" style="background:var(--fg-subtle)"></span>
+        <span class="ai-text"><b>MAVIC-3T</b> 链路中断</span>
+        <span class="ai-time">13:24</span>
+      </div>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="timeline-head">
+        <div class="tl-left">
+          <button class="play-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <div>
+            <div class="tl-title">航迹时间轴 · 实时追踪</div>
+            <div class="tl-time mono">2026-09-16 14:36:42 · 实时</div>
+          </div>
+        </div>
+        <div class="tl-right">
+          <button class="btn">显示全部航迹</button>
+          <button class="btn accent">仅选中</button>
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>导出</button>
+        </div>
+      </div>
+      <div class="timeline-track">
+        <div class="timeline-ruler">
+          <div class="tick">14:30</div><div class="tick">14:32</div><div class="tick">14:34</div>
+          <div class="tick">14:36</div><div class="tick">14:38</div><div class="tick">14:40</div>
+        </div>
+        <div class="timeline-progress" style="width:68%"></div>
+        <div class="timeline-event" style="left:24%"></div>
+        <div class="timeline-event warn" style="left:55%"></div>
+        <div class="timeline-event" style="left:67%"></div>
+      </div>
+      <div class="timeline-legend">
+        <span><i style="background:var(--accent)"></i>DJI-M300</span>
+        <span><i style="background:var(--primary)"></i>eVTOL-X1</span>
+        <span><i style="background:var(--success)"></i>MAVIC-3E</span>
+        <span><i style="background:var(--danger)"></i>PHANTOM-7</span>
+        <span style="margin-left:auto" class="mono">12 条航迹 · 更新 1Hz</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

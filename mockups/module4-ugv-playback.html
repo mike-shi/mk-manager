@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无人车轨迹回放 · HighLower 无人系统平台</title>
+<link rel="stylesheet" href="mockups.css">
+<style>
+  /* ============================================================
+     无人车轨迹回放 · 设计稿（Three.js 场景用 Canvas 透视投影模拟）
+     视觉体系：延续 HighLower 平台 Token + ui-ux-pro-max HUD / Sci-Fi FUI
+     ============================================================ */
+  :root {
+    --panel-top: 72px;
+    --left-w: 292px;
+    --right-w: 322px;
+    --side-gap: 16px;
+    --tl-h: 160px;
+    --tl-bottom: 12px;
+    --bottom-space: calc(var(--tl-h) + var(--tl-bottom) + 14px);
+    --edge-left: calc(var(--side-gap) + var(--left-w) + 20px);
+    --edge-right: calc(var(--side-gap) + var(--right-w) + 20px);
+  }
+
+  html, body { height: 100%; }
+  body { background: #050810; }
+  button { font-family: var(--font-ui); }
+  button:focus-visible, a:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ===== 3D 舞台（设计稿内为 Canvas 透视渲染） ===== */
+  #scene {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    z-index: 0;
+    background: #060B15;
+    touch-action: none;
+  }
+  .scene-vignette {
+    position: absolute; inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 54%, transparent 48%, rgba(3, 6, 13, 0.55) 100%),
+      linear-gradient(180deg, rgba(4, 7, 14, 0.62) 0, transparent 20%, transparent 76%, rgba(4, 7, 14, 0.62) 100%);
+  }
+
+  /* ===== 画布上的 HTML 标注（车辆标签 / 事件信标） ===== */
+  .scene-overlays {
+    position: absolute; inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .car-tag {
+    position: absolute; left: 0; top: 0;
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 9px;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.3px; color: #fff; white-space: nowrap;
+    background: rgba(8, 13, 24, 0.84);
+    border: 1px solid rgba(255, 138, 30, 0.55);
+    border-radius: 5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 12px rgba(255, 138, 30, 0.18);
+    will-change: transform;
+  }
+  .car-tag::after {
+    content: ''; position: absolute; left: 50%; top: 100%;
+    width: 1px; height: 12px;
+    background: linear-gradient(rgba(255, 138, 30, 0.75), transparent);
+  }
+  .car-tag .ct-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--primary); box-shadow: 0 0 6px var(--primary);
+  }
+  .car-tag b { font-weight: 600; color: #FFD9B0; }
+  .car-tag i { opacity: 0.4; font-style: normal; }
+
+  .ev-pin {
+    position: absolute; left: 0; top: 0;
+    padding: 0; border: 0; background: none; color: inherit;
+    cursor: pointer; pointer-events: auto;
+    will-change: transform;
+    --dot: var(--accent);
+    --glow: rgba(34, 211, 238, 0.45);
+  }
+  .ev-pin[data-kind="success"] { --dot: #22C55E; --glow: rgba(34, 197, 94, 0.45); }
+  .ev-pin[data-kind="warning"] { --dot: #F59E0B; --glow: rgba(245, 158, 11, 0.45); }
+  .ev-pin[data-kind="orange"]  { --dot: #FF8A1E; --glow: rgba(255, 138, 30, 0.5); }
+  .ev-pin[data-kind="info"]    { --dot: #22D3EE; --glow: rgba(34, 211, 238, 0.45); }
+  .ev-pin-inner {
+    position: absolute; left: 0; bottom: 0;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .pin-label {
+    display: flex; align-items: center; gap: 5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(8, 13, 24, 0.84);
+    border: 1px solid var(--border-strong);
+    font-size: 10px; color: var(--fg); white-space: nowrap;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    transition: border-color 150ms ease-out, opacity 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .pin-label .pl-time { font-family: var(--font-mono); font-size: 9px; color: var(--fg-muted); }
+  .pin-label .pl-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--dot); box-shadow: 0 0 6px var(--dot);
+  }
+  .pin-line {
+    width: 0; height: var(--stem, 36px);
+    border-left: 1px dashed rgba(160, 190, 230, 0.55);
+  }
+  .pin-foot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dot); box-shadow: 0 0 8px var(--dot);
+    margin-top: -2px;
+  }
+  .ev-pin.is-done .pin-label { opacity: 0.42; }
+  .ev-pin.is-done .pin-line { border-color: rgba(140, 160, 190, 0.22); }
+  .ev-pin.is-done .pin-foot { opacity: 0.55; box-shadow: none; }
+  .ev-pin.is-active .pin-label {
+    border-color: var(--dot);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 0 16px var(--glow);
+  }
+  .ev-pin.is-far .pin-label { display: none; }
+  .ev-pin:hover .pin-label { border-color: var(--dot); color: #fff; opacity: 1; }
+  .ev-pin:focus-visible { outline: none; }
+  .ev-pin:focus-visible .pin-label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ===== HUD 浮层 ===== */
+  .hud {
+    position: absolute; z-index: 15;
+    pointer-events: none;
+    color: var(--fg);
+  }
+  .hud-cam {
+    left: var(--edge-left); top: var(--panel-top);
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    font-size: 11px;
+    background: rgba(8, 13, 24, 0.68);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .hud-cam::before, .hud-cam::after {
+    content: ''; position: absolute; width: 7px; height: 7px;
+    border: 1px solid rgba(34, 211, 238, 0.55);
+    pointer-events: none;
+  }
+  .hud-cam::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; border-radius: 3px 0 0 0; }
+  .hud-cam::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; border-radius: 0 0 3px 0; }
+  .hud-rec {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.6px; color: var(--primary);
+  }
+  .hud-rec i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--primary); box-shadow: 0 0 8px var(--primary);
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  .hud-sep { width: 1px; height: 12px; background: var(--border-strong); }
+  .hud-cam-label { font-size: 11.5px; font-weight: 500; letter-spacing: 0.2px; }
+  .hud-sub {
+    padding-left: 8px; border-left: 1px solid var(--border);
+    font-size: 10px; color: var(--fg-subtle); letter-spacing: 0.2px;
+  }
+
+  .hud-compass {
+    right: var(--edge-right); top: var(--panel-top);
+    width: 68px; height: 68px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, rgba(17, 26, 44, 0.92), rgba(7, 11, 21, 0.88));
+    border: 1px solid var(--border-strong);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.08), 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  .compass-dial { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
+  .compass-dial::before {
+    content: ''; position: absolute; inset: 10px; border-radius: 50%;
+    border: 1px dashed rgba(120, 160, 220, 0.22);
+  }
+  .compass-dial span {
+    position: absolute; font-family: var(--font-mono); font-size: 9px; font-weight: 600;
+    color: var(--fg-muted); line-height: 1;
+  }
+  .compass-dial .c-n { top: 6px; left: 50%; transform: translateX(-50%); color: var(--primary); font-size: 10px; }
+  .compass-dial .c-e { right: 6px; top: 50%; transform: translateY(-50%); }
+  .compass-dial .c-s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .compass-dial .c-w { left: 6px; top: 50%; transform: translateY(-50%); }
+  .compass-dial .c-tick {
+    position: absolute; left: 50%; top: 50%; width: 1px; height: 3px;
+    background: rgba(120, 160, 220, 0.45); transform-origin: 50% 0;
+  }
+  .compass-mark {
+    position: absolute; left: 50%; top: 23px; width: 0; height: 0;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent; border-right: 4px solid transparent;
+    border-top: 6px solid var(--accent);
+    filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.8));
+  }
+  .compass-core {
+    position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+    border-radius: 50%; background: var(--fg); transform: translate(-50%, -50%);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  }
+
+  .hud-coords {
+    left: var(--edge-left); top: calc(var(--panel-top) + 41px);
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 13px;
+    background: rgba(8, 13, 24, 0.7);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    white-space: nowrap;
+  }
+  .coord-item { display: flex; align-items: center; gap: 7px; }
+  .coord-item .cl {
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px;
+    color: var(--fg-subtle);
+  }
+  .coord-item .cv { font-size: 11.5px; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .coord-div { width: 1px; height: 14px; background: var(--border); }
+
+  .hud-tools {
+    right: var(--edge-right); bottom: var(--bottom-space);
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 6px;
+    background: rgba(8, 13, 24, 0.72);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    pointer-events: auto;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  .tool-btn {
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-md); border: 1px solid transparent;
+    background: rgba(17, 24, 39, 0.7); color: var(--fg-muted);
+    font-family: var(--font-mono); font-size: 17px; line-height: 1;
+    cursor: pointer;
+    transition: all 150ms ease-out;
+  }
+  .tool-btn:hover { color: var(--fg); background: var(--bg-hover); border-color: var(--border-strong); }
+  .tool-btn:active { transform: scale(0.93); }
+  .tool-btn svg { width: 15px; height: 15px; }
+  .tool-sep { height: 1px; background: var(--border); margin: 1px 4px; }
+
+  .hud-tip {
+    left: 50%; transform: translateX(-50%);
+    bottom: var(--bottom-space);
+    display: none;
+    padding: 6px 12px;
+    font-size: 11px; color: var(--fg-muted);
+    background: rgba(8, 13, 24, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .hud-tip.show { display: block; }
+
+  .mobile-bar { display: none; position: absolute; z-index: 16; top: 66px; right: 12px; gap: 6px; }
+  .drawer-btn {
+    display: none; align-items: center; gap: 5px;
+    padding: 7px 10px; font-size: 11px;
+    background: rgba(8, 13, 24, 0.82); color: var(--fg);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  .drawer-btn svg { width: 13px; height: 13px; }
+
+  /* ===== 左侧面板 ===== */
+  .panel-left {
+    left: var(--side-gap); top: var(--panel-top);
+    width: var(--left-w); bottom: var(--bottom-space);
+    z-index: 20;
+  }
+  .panel-left .panel-body { padding: 12px; }
+  .panel-left .section-label {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 2px 5px;
+  }
+  .sl-hint {
+    margin-left: auto;
+    font-family: var(--font-mono); font-size: 9px; font-weight: 500;
+    letter-spacing: 1.2px; color: var(--fg-subtle);
+  }
+  .veh-card {
+    display: flex; gap: 10px; padding: 10px;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 138, 30, 0.24);
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(255, 138, 30, 0.13), transparent 55%),
+      linear-gradient(135deg, rgba(17, 24, 39, 0.6), rgba(10, 15, 28, 0.5));
+  }
+  .veh-avatar {
+    width: 46px; height: 46px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    background: rgba(255, 138, 30, 0.12);
+    border: 1px solid rgba(255, 138, 30, 0.32);
+    color: var(--primary);
+    box-shadow: inset 0 0 16px rgba(255, 138, 30, 0.12);
+  }
+  .veh-avatar svg { width: 26px; height: 26px; }
+  .veh-info { min-width: 0; flex: 1; }
+  .veh-name { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
+  .veh-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 6px; border-radius: 10px;
+    font-size: 10px; font-weight: 500;
+    background: rgba(34, 197, 94, 0.12); color: var(--success);
+  }
+  .veh-chip i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .veh-chip.paused { background: rgba(245, 158, 11, 0.12); color: var(--warning); }
+  .veh-chip.ended { background: rgba(34, 211, 238, 0.12); color: var(--accent); }
+  .veh-meta { margin-top: 3px; font-size: 11px; color: var(--fg-muted); }
+  .veh-task { margin-top: 4px; font-size: 11px; color: var(--fg-muted); }
+  .veh-task b { font-family: var(--font-mono); font-weight: 500; color: var(--fg); }
+
+  .veh-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .veh-kpis > div {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .veh-kpis span { font-size: 10px; color: var(--fg-subtle); }
+  .veh-kpis b { font-size: 14px; font-weight: 600; color: var(--fg); line-height: 1.15; }
+  .veh-kpis small { margin-left: 2px; font-size: 9px; font-weight: 400; color: var(--fg-muted); }
+
+  .cam-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .cam-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 2px 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: all 150ms ease-out;
+  }
+  .cam-btn svg { width: 20px; height: 20px; margin-bottom: 2px; }
+  .cam-btn .cb-name { font-size: 11px; color: var(--fg-muted); }
+  .cam-btn .cb-en {
+    font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.8px;
+    color: var(--fg-subtle);
+  }
+  .cam-btn:hover { border-color: var(--border-strong); background: var(--bg-hover); color: var(--fg); }
+  .cam-btn.active {
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.10);
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.18) inset, 0 0 16px rgba(34, 211, 238, 0.08);
+  }
+  .cam-btn.active svg, .cam-btn.active .cb-name { color: var(--accent); }
+  .cam-btn.active .cb-en { color: rgba(34, 211, 238, 0.72); }
+
+  .layer-list { display: flex; flex-direction: column; gap: 2px; }
+  .layer-row {
+    display: flex; align-items: center; gap: 9px;
+    width: 100%; padding: 5px 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: transparent; color: inherit;
+    text-align: left; cursor: pointer;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .layer-row:hover { background: var(--bg-hover); }
+  .layer-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .lr-icon {
+    width: 28px; height: 28px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-sm);
+    background: rgba(120, 160, 220, 0.08);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+    transition: all 150ms ease-out;
+  }
+  .lr-icon svg { width: 15px; height: 15px; }
+  .lr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .lr-name { font-size: 12px; color: var(--fg); }
+  .lr-meta {
+    font-size: 10px; color: var(--fg-subtle);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .switch {
+    position: relative; flex-shrink: 0;
+    width: 30px; height: 17px; border-radius: 9px;
+    background: rgba(120, 160, 220, 0.16);
+    border: 1px solid var(--border);
+    transition: all 180ms ease-out;
+  }
+  .switch i {
+    position: absolute; left: 2px; top: 2px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #6B778D;
+    transition: all 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .layer-row[aria-checked="true"] .switch { background: rgba(34, 211, 238, 0.28); border-color: rgba(34, 211, 238, 0.42); }
+  .layer-row[aria-checked="true"] .switch i { left: 15px; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+  .layer-row[aria-checked="true"] .lr-icon {
+    color: var(--accent);
+    background: rgba(34, 211, 238, 0.10);
+    border-color: rgba(34, 211, 238, 0.22);
+  }
+  .layer-row[data-layer="trajectory"][aria-checked="true"] .lr-icon,
+  .layer-row[data-layer="events"][aria-checked="true"] .lr-icon {
+    color: var(--primary);
+    background: rgba(255, 138, 30, 0.10);
+    border-color: rgba(255, 138, 30, 0.26);
+  }
+  .panel-foot {
+    display: flex; justify-content: space-between;
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 10px; color: var(--fg-subtle);
+  }
+
+  /* ===== 右侧面板 ===== */
+  .panel-right {
+    right: var(--side-gap); top: var(--panel-top);
+    width: var(--right-w); bottom: var(--bottom-space);
+    z-index: 20;
+  }
+  .panel-right .panel-body { padding: 12px; }
+  .panel-right .section-label {
+    display: flex; align-items: center; gap: 6px;
+    padding: 12px 2px 6px;
+  }
+  .panel-head .badge.live {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255, 138, 30, 0.12); color: var(--primary);
+  }
+  .badge.live i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; animation: blink 1.8s ease-in-out infinite; }
+
+  .speed-row {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .speed-main { display: flex; align-items: baseline; gap: 6px; }
+  .speed-val {
+    font-size: 38px; font-weight: 600; line-height: 1;
+    letter-spacing: -1px; color: #fff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 22px rgba(34, 211, 238, 0.25);
+  }
+  .speed-unit { font-size: 11px; color: var(--fg-muted); }
+  .speed-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-bottom: 3px; }
+  .drive-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 6px; border-radius: 4px;
+    font-size: 10px; white-space: nowrap;
+    color: var(--accent);
+    background: rgba(34, 211, 238, 0.09);
+    border: 1px solid rgba(34, 211, 238, 0.2);
+  }
+  .drive-chip i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 5px currentColor; }
+  .speed-sub { font-size: 10px; color: var(--fg-subtle); white-space: nowrap; }
+  .speed-sub b { font-weight: 500; color: var(--fg-muted); }
+  .speed-sub .sep { opacity: 0.4; margin: 0 3px; }
+
+  .tele-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .tele-cell {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .tele-cell .tl { font-size: 10px; color: var(--fg-subtle); white-space: nowrap; }
+  .tele-cell b { font-size: 13px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tele-cell.warn b { color: var(--warning); }
+
+  .chart-block {
+    margin-top: 10px; padding: 8px 10px 4px;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; font-size: 10px; color: var(--fg-muted); }
+  .chart-head .mono { font-size: 9px; color: var(--fg-subtle); }
+  #speedChart { display: block; width: 100%; height: 56px; overflow: visible; }
+
+  .ev-count {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 0 5px; border-radius: 8px;
+    background: rgba(34, 211, 238, 0.12); color: var(--accent);
+  }
+  .event-list {
+    position: relative;
+    display: flex; flex-direction: column;
+    margin: 0 -4px;
+    max-height: 252px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+  }
+  .ev-item {
+    position: relative;
+    display: grid; grid-template-columns: 50px 14px minmax(0, 1fr) 12px;
+    align-items: flex-start; gap: 8px;
+    padding: 6px 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: transparent; color: inherit;
+    text-align: left; cursor: pointer;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+    --k: var(--accent);
+    --kglow: rgba(34, 211, 238, 0.4);
+  }
+  .ev-item[data-kind="success"] { --k: #22C55E; --kglow: rgba(34, 197, 94, 0.4); }
+  .ev-item[data-kind="warning"] { --k: #F59E0B; --kglow: rgba(245, 158, 11, 0.4); }
+  .ev-item[data-kind="orange"]  { --k: #FF8A1E; --kglow: rgba(255, 138, 30, 0.45); }
+  .ev-item[data-kind="info"]    { --k: #22D3EE; --kglow: rgba(34, 211, 238, 0.4); }
+  .ev-item:hover { background: var(--bg-hover); }
+  .ev-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ev-time { padding-top: 2px; font-size: 10px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+  .ev-node { position: relative; align-self: stretch; display: flex; justify-content: center; padding-top: 4px; }
+  .ev-node::before {
+    content: ''; position: absolute; left: 50%; top: -8px; bottom: -8px;
+    width: 1px; background: var(--border-strong); transform: translateX(-50%);
+  }
+  .ev-item:first-child .ev-node::before { top: 6px; }
+  .ev-item:last-child .ev-node::before { bottom: calc(100% - 8px); }
+  .ev-node i {
+    position: relative; z-index: 1;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #162033; border: 1.5px solid var(--fg-subtle);
+    transition: all 160ms ease-out;
+  }
+  .ev-item.done .ev-node i { background: var(--k); border-color: var(--k); }
+  .ev-item.active .ev-node i { background: var(--k); border-color: var(--k); box-shadow: 0 0 10px var(--kglow); }
+  .ev-title { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--fg-muted); }
+  .ev-item.done .ev-title { color: var(--fg); }
+  .ev-item.active .ev-title { color: #fff; }
+  .ev-desc {
+    display: none;
+    margin-top: 2px;
+    font-size: 10.5px; line-height: 1.5; color: var(--fg-muted);
+  }
+  .ev-item.active .ev-desc { display: block; }
+  .ev-item.active {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.015));
+    border-color: rgba(120, 160, 220, 0.26);
+  }
+  .ev-item.active::before {
+    content: ''; position: absolute; left: 0; top: 8px; bottom: 8px;
+    width: 2px; border-radius: 2px;
+    background: var(--k); box-shadow: 0 0 8px var(--kglow);
+  }
+  .ev-go { width: 12px; height: 12px; margin-top: 3px; color: var(--fg-subtle); opacity: 0; transition: opacity 150ms ease-out; }
+  .ev-item:hover .ev-go, .ev-item.active .ev-go { opacity: 1; }
+
+  /* ===== 底部时间轴 ===== */
+  .bottombar {
+    position: absolute; left: var(--side-gap); right: var(--side-gap); bottom: var(--tl-bottom);
+    height: var(--tl-h); z-index: 40;
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 16px 8px;
+    background: linear-gradient(180deg, rgba(13, 20, 35, 0.93), rgba(7, 11, 21, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(120, 160, 220, 0.05) inset;
+    -webkit-backdrop-filter: var(--panel-blur); backdrop-filter: var(--panel-blur);
+  }
+  .tl-top { display: flex; align-items: center; gap: 14px; height: 42px; flex-shrink: 0; }
+  .play-btn {
+    width: 40px; height: 40px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--primary), #ff6a00);
+    color: #0A0F1C;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset, 0 6px 20px rgba(255, 138, 30, 0.35);
+    transition: transform 150ms ease-out, box-shadow 200ms ease-out, filter 150ms ease-out;
+  }
+  .play-btn:hover { transform: scale(1.05); filter: brightness(1.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset, 0 8px 24px rgba(255, 138, 30, 0.5); }
+  .play-btn:active { transform: scale(0.95); }
+  .play-btn svg { width: 18px; height: 18px; }
+  .play-btn .ic-pause, .play-btn .ic-replay { display: none; }
+  .play-btn[data-state="playing"] .ic-play { display: none; }
+  .play-btn[data-state="playing"] .ic-pause { display: block; }
+  .play-btn[data-state="ended"] .ic-play { display: none; }
+  .play-btn[data-state="ended"] .ic-replay { display: block; }
+
+  .tl-meta { display: flex; flex-direction: column; gap: 2px; min-width: 196px; }
+  .tl-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .tl-route {
+    padding: 1px 6px; border-radius: 9px;
+    font-size: 10px; font-weight: 500; color: var(--accent);
+    background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.2);
+  }
+  .tl-sub { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--fg-subtle); white-space: nowrap; }
+  .tl-clock { font-size: 11px; color: var(--fg-muted); }
+  .tl-clock b { font-size: 12px; font-weight: 600; color: var(--primary); letter-spacing: 0.3px; }
+  .tl-center { display: flex; align-items: center; gap: 8px; margin-left: 6px; }
+  .tl-label { font-size: 10px; letter-spacing: 1px; color: var(--fg-subtle); }
+  .rate-group {
+    display: flex; gap: 2px; padding: 2px;
+    background: rgba(10, 15, 28, 0.7);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+  }
+  .rate-btn {
+    min-width: 38px; height: 26px; padding: 0 8px;
+    border-radius: 4px; border: 1px solid transparent;
+    background: transparent; color: var(--fg-muted);
+    font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    transition: all 130ms ease-out;
+  }
+  .rate-btn:hover { color: var(--fg); background: var(--bg-hover); }
+  .rate-btn.active { color: #0A0F1C; background: var(--accent); font-weight: 600; box-shadow: 0 0 12px rgba(34, 211, 238, 0.3); }
+  .tl-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .tl-progress { font-size: 11px; color: var(--fg-subtle); white-space: nowrap; }
+  .tl-progress .mono { color: var(--fg); }
+  .tl-progress .sep { opacity: 0.4; margin: 0 3px; }
+  .tl-export { padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+
+  .tl-track {
+    position: relative; flex: 1; min-height: 58px;
+    padding: 6px 8px 0;
+    cursor: pointer; touch-action: none; outline: none;
+  }
+  .tl-track:focus-visible .tl-rail { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35); }
+  .tl-inner { position: relative; height: 100%; }
+  .tl-ticks { position: absolute; left: 0; right: 0; top: 0; height: 14px; }
+  .tl-tick {
+    position: absolute; top: 0; transform: translateX(-50%);
+    font-family: var(--font-mono); font-size: 9px; color: var(--fg-subtle);
+    letter-spacing: 0.2px; white-space: nowrap; line-height: 1;
+  }
+  .tl-tick::after {
+    content: ''; display: block; width: 1px; height: 4px;
+    margin: 3px auto 0; background: var(--border-strong);
+  }
+  .tl-rail {
+    position: absolute; left: 0; right: 0; top: 42px; height: 8px;
+    border-radius: 99px;
+    background: rgba(120, 160, 220, 0.13);
+    box-shadow: 0 0 0 1px rgba(120, 160, 220, 0.08) inset;
+  }
+  .tl-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(255, 138, 30, 0.72), var(--primary));
+    box-shadow: 0 0 14px rgba(255, 138, 30, 0.45);
+  }
+  .tl-ev-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+  .tl-ev {
+    position: absolute; top: 50%; width: 12px; height: 12px; padding: 0;
+    border-radius: 50%; border: 2px solid #0A0F1C;
+    background: var(--k, var(--accent));
+    transform: translate(-50%, -50%);
+    cursor: pointer; z-index: 2;
+    transition: transform 130ms ease-out, box-shadow 130ms ease-out;
+  }
+  .tl-ev::before { content: ''; position: absolute; inset: -8px; }
+  .tl-ev:hover { transform: translate(-50%, -50%) scale(1.35); }
+  .tl-ev.active {
+    transform: translate(-50%, -50%) scale(1.25);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14), 0 0 12px var(--kglow, rgba(34, 211, 238, 0.5));
+    z-index: 4;
+  }
+  .tl-ev-tip {
+    position: absolute; left: 50%; bottom: 20px;
+    transform: translateX(-50%) translateY(2px);
+    padding: 4px 8px; border-radius: 4px;
+    background: #0B111E; border: 1px solid var(--border-strong);
+    color: var(--fg); font-size: 10px; font-family: var(--font-ui); white-space: nowrap;
+    display: none; pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    z-index: 10;
+  }
+  .tl-ev:hover .tl-ev-tip, .tl-ev:focus-visible .tl-ev-tip { display: block; }
+  .tl-ev:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .tl-knob {
+    position: absolute; top: 50%; left: 0%; z-index: 5;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--primary);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 4px rgba(255, 138, 30, 0.16), 0 0 16px rgba(255, 138, 30, 0.5);
+    cursor: grab;
+  }
+  .tl-track.scrubbing .tl-knob { cursor: grabbing; box-shadow: 0 0 0 6px rgba(255, 138, 30, 0.18), 0 0 20px rgba(255, 138, 30, 0.7); }
+  .tl-bubble {
+    position: absolute; left: 50%; bottom: 22px;
+    transform: translateX(-50%);
+    padding: 3px 7px; border-radius: 4px;
+    background: #0B111E; border: 1px solid rgba(255, 138, 30, 0.45);
+    font-size: 10px; color: #FFD9B0; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+  .tl-bubble::after {
+    content: ''; position: absolute; left: 50%; top: 100%;
+    transform: translateX(-50%);
+    border: 4px solid transparent; border-top-color: #0B111E;
+  }
+
+  .tl-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 16px; flex-shrink: 0;
+    font-size: 10px; color: var(--fg-subtle);
+  }
+  .tl-legend { display: flex; gap: 14px; }
+  .tl-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .tl-legend i.dot { width: 6px; height: 6px; border-radius: 50%; }
+  .tl-legend .dot.success { background: var(--success); }
+  .tl-legend .dot.warning { background: var(--warning); }
+  .tl-legend .dot.orange { background: var(--primary); }
+  .tl-legend .dot.info { background: var(--accent); }
+  .tl-hint { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .tl-hint kbd {
+    margin-left: 5px; padding: 1px 5px;
+    font-family: var(--font-mono); font-size: 9px; color: var(--fg-muted);
+    background: var(--bg-hover); border: 1px solid var(--border); border-radius: 3px;
+  }
+
+  .toast {
+    position: absolute; left: 50%; bottom: calc(var(--bottom-space) + 10px);
+    transform: translate(-50%, 8px);
+    z-index: 60; padding: 8px 14px;
+    font-size: 12px; color: var(--fg);
+    background: rgba(10, 16, 30, 0.94);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== 动效 ===== */
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 1280px) {
+    :root { --left-w: 264px; --right-w: 296px; }
+    .speed-val { font-size: 32px; }
+    .hud-sub { display: none; }
+    .topbar .search { width: 200px; }
+    .veh-kpis b { font-size: 13px; }
+  }
+  @media (max-width: 1120px) {
+    :root { --left-w: 242px; --right-w: 270px; --side-gap: 12px; }
+    .veh-kpis { display: none; }
+    .cam-btn .cb-en { display: none; }
+    .veh-meta { display: none; }
+    .tl-center .tl-label { display: none; }
+    .tl-hint { display: none; }
+    .tl-progress { display: none; }
+    .topbar .search { display: none; }
+    .tele-grid { grid-template-columns: repeat(2, 1fr); }
+    .speed-side .speed-sub { display: none; }
+    .hud-coords .coord-item.co-hide { display: none; }
+    .coord-div.co-hide { display: none; }
+  }
+  @media (max-width: 900px) {
+    :root { --tl-h: 150px; }
+    .nav-tabs { display: none; }
+    .drawer-btn { display: inline-flex; }
+    .mobile-bar { display: flex; }
+    .panel-left, .panel-right {
+      top: auto; bottom: var(--bottom-space);
+      height: min(56vh, 470px);
+      width: min(320px, calc(100vw - 24px));
+      opacity: 0; pointer-events: none;
+      transition: opacity 180ms ease-out, transform 180ms ease-out;
+    }
+    .panel-left { left: 12px; transform: translateY(8px); }
+    .panel-right { right: 12px; transform: translateY(8px); }
+    .panel-left.open, .panel-right.open { opacity: 1; transform: none; pointer-events: auto; }
+    .hud-cam { left: 12px; top: 64px; }
+    .hud-coords { display: none; }
+    .hud-compass { display: none; }
+    .hud-tools { right: 12px; bottom: var(--bottom-space); flex-direction: row; }
+    .tool-sep { width: 1px; height: auto; margin: 4px 1px; }
+    .tl-export { display: none; }
+    .tl-meta { min-width: 0; }
+    .tl-title { font-size: 12px; }
+    .tl-legend { gap: 9px; }
+    .hud-tip { bottom: calc(var(--bottom-space) + 46px); }
+  }
+  @media (max-width: 640px) {
+    :root { --tl-h: 156px; --tl-bottom: 8px; --side-gap: 8px; }
+    .topbar { padding: 0 12px; }
+    .topbar .brand .sub { display: none; }
+    .topbar .stat-chip { display: none; }
+    .bottombar { padding: 9px 10px 7px; }
+    .tl-top { gap: 8px; }
+    .tl-title .tl-route, .tl-sub .tl-date { display: none; }
+    .rate-btn { min-width: 30px; padding: 0 5px; }
+    .tl-center { margin-left: 0; }
+    .hud-cam { display: none; }
+    .tl-legend span:nth-child(n+4) { display: none; }
+    .ev-desc { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- 3D 场景画布（设计稿以 Canvas 透视投影模拟 Three.js 场景；实装时替换为 WebGLRenderer） -->
+<canvas id="scene" aria-label="无人车行驶轨迹三维场景（设计稿模拟渲染）"></canvas>
+<div class="scene-vignette" aria-hidden="true"></div>
+
+<!-- 场景内的 HTML 标注 -->
+<div class="scene-overlays" id="sceneOverlays">
+  <div class="car-tag" id="carTag">
+    <span class="ct-dot"></span>UGV-014<i>·</i><b id="carTagSpeed">13.0 km/h</b>
+  </div>
+  <div id="pinLayer"></div>
+</div>
+
+<!-- 顶栏（沿用平台外壳） -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 7v10l8 5 8-5V7z"/><path d="M12 22V12"/><path d="M4 7l8 5 8-5"/></svg>
+    </div>
+    <div>HighLower <span class="sub">无人系统平台 · UGV</span></div>
+  </div>
+  <nav class="nav-tabs" aria-label="主导航">
+    <a href="module1-3d-scene.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      三维场景
+    </a>
+    <a href="module2-trajectory.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+      航迹管理
+    </a>
+    <a href="module3-infrastructure.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+      基础设施
+    </a>
+    <a class="active" href="#" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14M5 17a2 2 0 0 1-2-2v-3l2-5h12l3 5v3a2 2 0 0 1-2 2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9 8v3M3 12h16"/></svg>
+      无人车回放
+    </a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input placeholder="搜索车辆 / 任务 / 事件" aria-label="搜索车辆、任务或事件">
+    <kbd>Ctrl K</kbd>
+  </div>
+  <div class="stat-chip success" style="margin-left:12px">
+    <span class="dot"></span><span class="num">24</span><span>在线车辆</span>
+  </div>
+  <div class="stat-chip danger" style="margin-left:8px">
+    <span class="dot"></span><span class="num">1</span><span>告警</span>
+  </div>
+  <div class="user">SH</div>
+</header>
+
+<!-- 场景 HUD：镜头角标 -->
+<div class="hud hud-cam" id="hudCam">
+  <span class="hud-rec"><i></i>PLAYBACK</span>
+  <span class="hud-sep"></span>
+  <span class="hud-cam-label" id="hudCamLabel">CAM 02 · 跟车视角</span>
+  <span class="hud-sub">Three.js 场景 · 程序化夜间城市道路</span>
+</div>
+
+<!-- 场景 HUD：罗盘 -->
+<div class="hud hud-compass" aria-hidden="true">
+  <div class="compass-dial" id="compassDial">
+    <span class="c-n">N</span><span class="c-e">E</span><span class="c-s">S</span><span class="c-w">W</span>
+  </div>
+  <div class="compass-mark"></div>
+  <div class="compass-core"></div>
+</div>
+
+<!-- 场景 HUD：坐标与渲染读数 -->
+<div class="hud hud-coords" role="status" aria-live="off">
+  <div class="coord-item">
+    <span class="cl">LAT / LON</span><span class="cv mono" id="hudCoords">22.526601°N · 113.940812°E</span>
+  </div>
+  <span class="coord-div"></span>
+  <div class="coord-item">
+    <span class="cl">ALT</span><span class="cv mono" id="hudAlt">12.4 m</span>
+  </div>
+  <span class="coord-div co-hide"></span>
+  <div class="coord-item co-hide">
+    <span class="cl">HDG</span><span class="cv mono" id="hudHdg">078°</span>
+  </div>
+  <span class="coord-div"></span>
+  <div class="coord-item">
+    <span class="cl">RENDER</span><span class="cv mono" id="hudFps">60 fps</span>
+  </div>
+</div>
+
+<!-- 场景 HUD：视图工具 -->
+<div class="hud hud-tools" role="toolbar" aria-label="视图工具">
+  <button class="tool-btn" id="zoomIn" type="button" title="拉近视角" aria-label="拉近视角">+</button>
+  <button class="tool-btn" id="zoomOut" type="button" title="拉远视角" aria-label="拉远视角">−</button>
+  <span class="tool-sep"></span>
+  <button class="tool-btn" id="resetView" type="button" title="重置视角" aria-label="重置视角">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+  </button>
+  <span class="tool-sep"></span>
+  <button class="tool-btn" id="shotBtn" type="button" title="导出当前画面 PNG" aria-label="导出当前画面 PNG">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+  </button>
+  <button class="tool-btn" id="fsBtn" type="button" title="全屏" aria-label="切换全屏">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+</div>
+
+<div class="hud hud-tip" id="orbitTip">拖拽旋转视角 · 滚轮缩放</div>
+
+<!-- 移动端抽屉入口 -->
+<div class="mobile-bar">
+  <button class="drawer-btn" id="toggleLeft" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>图层
+  </button>
+  <button class="drawer-btn" id="toggleRight" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>遥测
+  </button>
+</div>
+
+<!-- 左侧面板：车辆 / 视角 / 图层 -->
+<aside class="panel panel-left" id="leftPanel" aria-label="车辆与图层">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M5 17a2 2 0 0 1-2-2v-3l2-5h12l3 5v3a2 2 0 0 1-2 2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9 8v3M3 12h16"/></svg>
+    <span class="title">车辆与图层</span>
+    <span class="badge">UGV-014</span>
+  </div>
+  <div class="panel-body">
+    <div class="veh-card">
+      <div class="veh-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V9.5L6.5 6h11L20 9.5V16h-2"/><path d="M6 16h10"/><path d="M7 9.5h10"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M12 3.5v2"/></svg>
+      </div>
+      <div class="veh-info">
+        <div class="veh-name">UGV-014 <span class="veh-chip" id="vehState"><i></i>回放中</span></div>
+        <div class="veh-meta">L4 无人配送车 · 载重 500 kg</div>
+        <div class="veh-task">配送任务 <b>#T-2048</b> · 园区环线 A → B</div>
+      </div>
+    </div>
+
+    <div class="veh-kpis" aria-label="任务概况">
+      <div><span>行程</span><b class="mono">0.72<small>km</small></b></div>
+      <div><span>时长</span><b class="mono">03:20</b></div>
+      <div><span>均速</span><b class="mono">13.0<small>km/h</small></b></div>
+    </div>
+
+    <div class="section-label">镜头视角 <span class="sl-hint">CAMERA</span></div>
+    <div class="cam-grid" role="group" aria-label="镜头视角">
+      <button class="cam-btn active" type="button" data-cam="follow" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h16l-2-5H6l-2 5Z"/><circle cx="8" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/><path d="M12 4v3M9 6l3 1 3-1"/></svg>
+        <span class="cb-name">跟车</span><span class="cb-en">FOLLOW</span>
+      </button>
+      <button class="cam-btn" type="button" data-cam="top" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M12 4v16"/></svg>
+        <span class="cb-name">俯视</span><span class="cb-en">TOP</span>
+      </button>
+      <button class="cam-btn" type="button" data-cam="side" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18"/><path d="M5 17V9l4-3h7l3 4v7"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>
+        <span class="cb-name">侧视</span><span class="cb-en">SIDE</span>
+      </button>
+      <button class="cam-btn" type="button" data-cam="free" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="M5.6 5.6 7.8 7.8M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/></svg>
+        <span class="cb-name">自由</span><span class="cb-en">ORBIT</span>
+      </button>
+    </div>
+
+    <div class="section-label">场景图层 <span class="sl-hint">LAYERS</span></div>
+    <div class="layer-list">
+      <button class="layer-row" type="button" role="switch" aria-checked="true" data-layer="lanes">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M19 3v18M12 4v4M12 11v4M12 18v2"/></svg></span>
+        <span class="lr-info"><span class="lr-name">车道线与标线</span><span class="lr-meta">双向四车道 · 斑马线 · 导向箭头</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+      <button class="layer-row" type="button" role="switch" aria-checked="true" data-layer="trajectory">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c3-8 6 4 9-2s4-8 7-9"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="7" r="1.6"/></svg></span>
+        <span class="lr-info"><span class="lr-name">行驶轨迹</span><span class="lr-meta">已行驶轨迹 · 规划路径</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+      <button class="layer-row" type="button" role="switch" aria-checked="true" data-layer="perception">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12 4 6.5a10 10 0 0 1 16 0L12 12Z"/><path d="M12 12v8"/><circle cx="12" cy="12" r="1.6"/></svg></span>
+        <span class="lr-info"><span class="lr-name">感知范围</span><span class="lr-meta">前向 26 m · ±35° 扇区</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+      <button class="layer-row" type="button" role="switch" aria-checked="true" data-layer="events">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11.4A7 7 0 0 0 5 9.6C5 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.3"/></svg></span>
+        <span class="lr-info"><span class="lr-name">事件标注</span><span class="lr-meta">起点 · 终点 · 6 个事件点</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+      <button class="layer-row" type="button" role="switch" aria-checked="true" data-layer="buildings">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 10h1M14 10h1M9 14h1M14 14h1M10 21v-3h4v3"/></svg></span>
+        <span class="lr-info"><span class="lr-name">城市建筑</span><span class="lr-meta">程序化低模 · 夜景窗灯</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+      <button class="layer-row" type="button" role="switch" aria-checked="false" data-layer="grid">
+        <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
+        <span class="lr-info"><span class="lr-name">辅助网格</span><span class="lr-meta">10 m 地面参考网格</span></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
+    </div>
+
+    <div class="panel-foot">
+      <span>WebGL 渲染</span>
+      <span class="mono">DPR ≤ 2 · 夜景模式</span>
+    </div>
+  </div>
+</aside>
+
+<!-- 右侧面板：遥测 / 速度曲线 / 事件 -->
+<aside class="panel panel-right" id="rightPanel" aria-label="遥测与事件">
+  <div class="panel-head">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+    <span class="title">实时遥测</span>
+    <span class="badge live"><i></i>REPLAY</span>
+  </div>
+  <div class="panel-body">
+    <div class="speed-row">
+      <div class="speed-main">
+        <span class="speed-val mono" id="tSpeed">0.0</span>
+        <span class="speed-unit">km/h</span>
+      </div>
+      <div class="speed-side">
+        <span class="drive-chip"><i></i>L4 自动驾驶 · 车道保持</span>
+        <span class="speed-sub">限速 <b class="mono">30</b> km/h <span class="sep">|</span> 巡航 <b class="mono">20</b> km/h</span>
+      </div>
+    </div>
+
+    <div class="tele-grid">
+      <div class="tele-cell"><span class="tl">转向角</span><b class="mono" id="tSteer">0.0°</b></div>
+      <div class="tele-cell"><span class="tl">航向角</span><b class="mono" id="tHeading">078°</b></div>
+      <div class="tele-cell"><span class="tl">加速度</span><b class="mono" id="tAcc">+0.0 m/s²</b></div>
+      <div class="tele-cell"><span class="tl">电池电量</span><b class="mono" id="tBattery">78.0%</b></div>
+      <div class="tele-cell"><span class="tl">累计里程</span><b class="mono" id="tMileage">6.24 km</b></div>
+      <div class="tele-cell"><span class="tl">接管次数</span><b class="mono">0 次</b></div>
+    </div>
+
+    <div class="chart-block">
+      <div class="chart-head"><span>速度曲线</span><span class="mono">峰值 21 km/h · 200 s</span></div>
+      <svg id="speedChart" viewBox="0 0 288 60" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="chartAreaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="14" x2="288" y2="14" stroke="rgba(120,160,220,0.10)" stroke-dasharray="3 4"/>
+        <line x1="0" y1="34" x2="288" y2="34" stroke="rgba(120,160,220,0.10)" stroke-dasharray="3 4"/>
+        <line x1="0" y1="54" x2="288" y2="54" stroke="rgba(120,160,220,0.18)"/>
+        <path id="chartArea" fill="url(#chartAreaFill)"/>
+        <path id="chartLine" fill="none" stroke="#22D3EE" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <line id="chartPlayhead" x1="0" y1="2" x2="0" y2="58" stroke="#FF8A1E" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.85"/>
+        <circle id="chartDot" cx="0" cy="54" r="2.6" fill="#fff" stroke="#FF8A1E" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+
+    <div class="section-label">事件时间线 <span class="sl-hint">EVENTS</span><span class="ev-count" id="evCount" style="margin-left:auto">6</span></div>
+    <div class="event-list" id="eventList"></div>
+  </div>
+</aside>
+
+<!-- 底部：回放控制与时间轴 -->
+<footer class="bottombar" aria-label="回放控制与时间轴">
+  <div class="tl-top">
+    <button class="play-btn" id="playBtn" type="button" data-state="paused" aria-label="播放回放" title="播放 / 暂停（空格）">
+      <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.5-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3A1 1 0 0 0 8 5.2Z"/></svg>
+      <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>
+      <svg class="ic-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.8-6.4L3 8.2"/><path d="M3 3.5v5h5"/></svg>
+    </button>
+    <div class="tl-meta">
+      <div class="tl-title">配送任务 #T-2048 <span class="tl-route">园区环线 A → B</span></div>
+      <div class="tl-sub">
+        <span class="tl-date">2026-09-16</span>
+        <span class="tl-clock mono"><b id="curTime">14:33:14</b> / <span id="totalTime">14:35:28</span></span>
+      </div>
+    </div>
+    <div class="tl-center">
+      <span class="tl-label">倍速</span>
+      <div class="rate-group" role="group" aria-label="回放倍速">
+        <button class="rate-btn" type="button" data-rate="0.5" aria-pressed="false">0.5×</button>
+        <button class="rate-btn active" type="button" data-rate="1" aria-pressed="true">1×</button>
+        <button class="rate-btn" type="button" data-rate="2" aria-pressed="false">2×</button>
+        <button class="rate-btn" type="button" data-rate="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-progress"><span class="mono" id="pctText">33%</span><span class="sep">·</span>剩余 <span class="mono" id="remainText">02:14</span></div>
+      <button class="btn tl-export" id="exportBtn" type="button" title="导出回放摘要 JSON">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        导出摘要
+      </button>
+    </div>
+  </div>
+
+  <div class="tl-track" id="tlTrack" role="slider" tabindex="0" aria-label="回放进度" aria-valuemin="0" aria-valuemax="200" aria-valuenow="66" aria-valuetext="00:01:06 / 00:03:20">
+    <div class="tl-inner">
+      <div class="tl-ticks" id="tlTicks"></div>
+      <div class="tl-rail" id="tlRail">
+        <div class="tl-fill" id="tlFill"></div>
+        <div class="tl-ev-layer" id="tlEvents"></div>
+        <div class="tl-knob" id="tlKnob"><span class="tl-bubble mono" id="tlBubble">14:33:14</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tl-bottom">
+    <div class="tl-legend">
+      <span><i class="dot success"></i>任务节点</span>
+      <span><i class="dot warning"></i>减速 / 让行</span>
+      <span><i class="dot orange"></i>变道避让</span>
+      <span><i class="dot info"></i>恢复车道</span>
+    </div>
+    <div class="tl-hint"><kbd>Space</kbd> 播放 / 暂停 <kbd>←</kbd><kbd>→</kbd> ±5 s <kbd>Home</kbd> / <kbd>End</kbd> 首尾</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="ugv-playback.js"></script>
+</body>
+</html>

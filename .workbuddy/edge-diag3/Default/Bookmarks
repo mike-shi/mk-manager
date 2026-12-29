@@ -1,0 +1,95 @@
+{
+   "checksum": "4084768b1d5c16bf1aa10da1671579cf",
+   "roots": {
+      "bookmark_bar": {
+         "children": [ {
+            "date_added": "13332608178043132",
+            "date_last_used": "0",
+            "guid": "d0706d77-0735-497c-ad59-6f2411274ea8",
+            "id": "10",
+            "name": "玩家聚会的网站 - Powered by Discuz!",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://www.tekqart.com/",
+            "visit_count": 0
+         }, {
+            "date_added": "13442637322366992",
+            "date_last_used": "0",
+            "guid": "85923d31-e2b5-408a-9463-f0bc74f612ef",
+            "id": "9",
+            "name": "百度一下，你就知道",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.baidu.com/index.php?tn=46092069_1_pg",
+            "visit_count": 0
+         }, {
+            "date_added": "13442637322366891",
+            "date_last_used": "0",
+            "guid": "9fe539a8-5c06-40da-95b7-8177e2108d3b",
+            "id": "8",
+            "name": "Booking.com",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://s3.amazonaws.com/amundsen/redirect/19q2/booking.html?utm_source=win32&utm_medium=favorite",
+            "visit_count": 0
+         }, {
+            "date_added": "13442637322366716",
+            "date_last_used": "0",
+            "guid": "1a4fa828-f7bb-4685-8580-198c44d3261d",
+            "id": "7",
+            "name": "hao123_上网从这里开始",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.hao123.com/?tn=66062291_1_hao_pg",
+            "visit_count": 0
+         }, {
+            "date_added": "13442637322366323",
+            "date_last_used": "0",
+            "guid": "2060d793-9dbe-4dbe-9931-67fdaf908e5b",
+            "id": "6",
+            "name": "西瓜视频",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://www.ixigua.com/?utm_source=acer",
+            "visit_count": 0
+         } ],
+         "date_added": "13442637321763205",
+         "date_last_used": "0",
+         "date_modified": "13442637322366992",
+         "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
+         "id": "1",
+         "name": "收藏夹栏",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "other": {
+         "children": [  ],
+         "date_added": "13442637321763206",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
+         "id": "2",
+         "name": "其他收藏夹",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "synced": {
+         "children": [  ],
+         "date_added": "13442637321763207",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "4cf2e351-0e85-532b-bb37-df045d8f8d0f",
+         "id": "3",
+         "name": "移动收藏夹",
+         "source": "unknown",
+         "type": "folder"
+      }
+   },
+   "sync_metadata": "CkEKHgiIgQISCBWE5KqiAQAAKg4QABgBIAIoBjAAOABAABIAKhhpSnBBaERQbUNiMm9sUUJmRVZJd0FRPT1IA6AGDBKOAQgBEokBChx5eEovNmZ2a2VjcjdrcDVFUXpCNHRXTHBkYkU9EiQ2NzBjNTcyNy0wOTZjLTVlYjAtYmUwOC02MDVmYTAzNzhjZjcYACAAKAAw1sLO3o4xOLnHzt6OMUC5x87ejjFKHGFSQ1dMZ2hGOWI1SW5xS0lEdnVKL2p2UWtGYz1aAGUAAAAAwj4CYAASjgEIAhKJAQocWWNTVG9udkVTUHdxQ3M0TDJjclZodjY4TDk4PRIkZWVjOWQ5MzgtOGE4Ni01MzAzLTkwOWItY2IwZmM1YzVlMDFkGAAgACgAMNfCzt6OMTjYx87ejjFA2MfO3o4xShxvUFZraHdCUmJWNjVLQ1dSMitJT05IV29PdTg9WgBlAAAAAMI+AmAAEqwBCAoSpwEKHFY3OU1YY0kveDczSlo5bmVBcDhrQ3IraWQrVT0SJGQwNzA2ZDc3LTA3MzUtNDk3Yy1hZDU5LTZmMjQxMTI3NGVhOBgAIAIoAjDTsqTXqjQ4psWMspIxQNeRpNeqNEocK0NpaGZMNUdyK0RlUEJEQTNURVdsQk5ma25vPVoeIhxyckk5QnNJSTJJdnJtR0p3bnZVZmtUelhncjQ9ZbZd1QfCPgJgBRKOAQgDEokBChxuamdEdTg4ZUNydlhwODZwRDdmSEdjcUZwODg9EiQ3ZmJiYjY4Mi00NDY1LTU4MmYtODBlZC0xNmFkMWE3NzRhMzEYACAAKAAw3MLO3o4xOJfIzt6OMUCXyM7ejjFKHHl6TkIwMWNuNTRBN2NSVTB1VCsvUGdtVHRVbz1aAGUAAAAAwj4CYAAwADgA",
+   "version": 1
+}
